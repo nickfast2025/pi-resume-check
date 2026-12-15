@@ -1,0 +1,257 @@
+{
+  "version": "1.10.0",
+  "revision": "97979de7faac6c3bd1b60c3fcd940f05dfab31b9",
+  "source": "packages/coding-agent/src/core/session-manager.ts",
+  "sha256LF": "18793b5463b045bebfb6af03a5426c964911ca20490e04f6105366ef15928708",
+  "cases": {
+    "split": {
+      "writerContext": [
+        "base",
+        "B1"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000001",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000004",
+      "branch": [
+        "00000001",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003"
+        ],
+        [
+          "00000001",
+          "00000004"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base",
+        "B1"
+      ]
+    },
+    "linear": {
+      "writerContext": [
+        "base",
+        "A1",
+        "A2",
+        "B1"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000003",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000004",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003",
+          "00000004"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base",
+        "A1",
+        "A2",
+        "B1"
+      ]
+    },
+    "broken": {
+      "writerContext": [
+        "base",
+        "retry",
+        "next"
+      ],
+      "malformedLines": [
+        3
+      ],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000003",
+      "branch": [
+        "00000003"
+      ],
+      "roots": [
+        "00000001",
+        "00000003"
+      ],
+      "leafPaths": [
+        [
+          "00000001"
+        ],
+        [
+          "00000003"
+        ]
+      ],
+      "unresolvedParents": [
+        "00000002"
+      ],
+      "context": [
+        "next"
+      ]
+    },
+    "metadata": {
+      "writerContext": [
+        "base"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000001",
+          "type": "model_change"
+        }
+      ],
+      "leaf": "00000004",
+      "branch": [
+        "00000001",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003"
+        ],
+        [
+          "00000001",
+          "00000004"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base"
+      ]
+    },
+    "compact": {
+      "writerContext": [
+        "summary",
+        "A1"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "compaction"
+        }
+      ],
+      "leaf": "00000003",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000003"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "summary",
+        "A1"
+      ]
+    }
+  }
+}

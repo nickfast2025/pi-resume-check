@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="[[en||zh-CN]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>[[Pi Coding Agent history missing after pi --resume? | Pi Resume Check||Pi --resume 后聊天记录不见了？检查 /tree 和 JSONL 分支 | Pi Resume Check]]</title>
+<meta name="description" content="[[Find messages on another Pi session branch, broken parentId links after ENOSPC, and compaction markers. Free read-only JSONL checker in your browser.||Pi Coding Agent 恢复会话只剩最后几条消息？免费检查本地 JSONL 副本，区分其他分支、记录断链和上下文压缩。无需上传聊天记录。]]">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/">
+<meta property="og:title" content="[[Pi Resume Check · Find missing Pi session history||Pi Resume Check · 找回 Pi 历史分支]]">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/demo-[[en||zh]].png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]">
+<meta property="og:description" content="[[Check a local copy for alternate branches, broken parent links and compaction.||只读检查另一条分支、父记录缺失与上下文压缩。]]">
+<style>
+:root{--ink:#142f34;--sub:#486168;--teal:#00675e;--line:#d4dfda;--bg:#f5f7f3;--muted:#e8f2ea;--rust:#943910;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header,footer{max-width:1090px;margin:auto;padding:0 34px}
+header,footer,.row,.nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid var(--line);font-weight:700}
+header span:first-child{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:-.35px}
+small,footer,.minor{font-size:13px;color:var(--sub)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,47px);letter-spacing:-1.6px;line-height:1.28;margin:29px 0 10px}
+h1 code{font-size:.95em;letter-spacing:-2px;background:none;color:var(--teal);padding:0}
+code{font-family:var(--mono);background:#e5ede8;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+.intro{color:var(--sub);max-width:840px}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;margin:23px 0;box-shadow:0 6px 20px #153b3110;overflow:hidden}
+.nav{padding:16px 24px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:8px;padding:9px 17px;background:var(--teal);border:1px solid transparent;color:white}
+button:hover{filter:brightness(1.12)}
+button:focus-visible,summary:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+.examples{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.examples button{background:white;color:var(--sub);padding:7px 11px}
+.examples [aria-pressed=true]{background:var(--muted);color:var(--teal)}
+#status{font:600 12px var(--mono);color:var(--teal);letter-spacing:1px}
+h2{line-height:1.4;font-size:24px;letter-spacing:-.45px;margin:8px 0}
+.result{display:grid;grid-template-columns:1.18fr 1fr;align-items:start;gap:34px;padding:26px}
+#hint{color:var(--sub);font-size:15px}
+#extra{margin-top:15px;border-left:3px solid var(--teal);font-size:14px;padding-left:12px;white-space:pre-line;overflow-wrap:anywhere}
+#bars{background:var(--bg);border-radius:12px;padding:20px}
+#bars b{font-family:var(--mono);font-size:19px}
+.track{background:#dfe6df;border-radius:3px;margin:4px 0 10px;height:9px}
+.track i{display:block;border-radius:3px;height:100%;background:var(--teal)}
+.track i.alt{background:#bd611f}
+#bars .row{font-size:14px}
+.note{border-top:1px solid var(--line);padding:11px 24px;font-size:13px;color:var(--sub)}
+#panel[data-damage=true] #status{color:var(--rust)}
+#panel[data-damage=true] #extra{border-color:var(--rust)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;margin:17px 0 28px}
+h3{font-size:17px;margin:0 0 6px}
+h3 span{font-family:var(--mono);color:var(--teal);margin-right:9px}
+.steps p,details p{font-size:14px;color:var(--sub)}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{font-weight:600;cursor:pointer}
+details p{margin-top:9px}
+footer{padding-top:13px;padding-bottom:33px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:740px){main,header,footer{padding-left:17px;padding-right:17px}header{height:auto;padding-top:14px;padding-bottom:14px}header small{font-size:11px}h1{margin-top:22px}.result,.steps{grid-template-columns:1fr;gap:19px}.result,.nav,.note{padding:16px}.nav{gap:9px}.examples button{font-size:13px;padding:7px}.intro{font-size:15px}h2{font-size:21px}.steps{margin-top:10px}button#open{width:100%}}
+.steps code{white-space:nowrap}
+h1{ text-wrap:balance }
+@media(max-width:460px){h1 span{display:block}}
+
+a{color:var(--teal);text-underline-offset:3px}header nav{display:flex;gap:17px;font-size:14px}
+header nav a{text-decoration:none}header nav a:hover{text-decoration:underline}
+footer a{margin-right:16px}.intro{max-width:900px}
+.nav button{font-size:14px}h1 code{white-space:nowrap}
+@media(max-width:600px){.nav button{font-size:13px}.examples button{padding:7px}.examples small{display:none}.examples{gap:1px}header nav{gap:12px}}
+@media(max-width:380px){header nav{font-size:12px}header span:first-child{font-size:16px}}
+</style>
+</head>
+<body>
+<header><span><svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#00675e" stroke-width="2.4" aria-hidden="true"><path d="M5 7v16M5 21C5 13 21 18 21 8"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="25" r="3"/><circle cx="21" cy="5" r="3"/></svg>Pi Resume Check</span><nav><a href="https://nickfast2025.github.io/pi-resume-check/[[zh/||]]" hreflang="[[zh-Hans||en]]">[[中文||English]]</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<h1>[[Lost messages after <code>pi --resume</code>?||<code>pi --resume</code> 后，<span>聊天记录不见了？</span>]]</h1>
+<p class="intro">[[Stop writers and back up the Pi Coding Agent session before reopening it. Try a sample or check a local JSONL copy to see which messages are still reachable from the last entry.||先停止写入并备份 Pi Coding Agent 会话，再重新打开。试用下方样例，或选取本地 JSONL 副本，看看从最后一条记录能找到哪些消息。]]</p>
+<section class="panel" id="panel">
+ <div class="nav">
+   <div class="examples" aria-label="[[Examples||内置样例]]"><small>[[Try||样例]]</small>
+    <button data-case="split" aria-pressed="true">[[Split branch||分支切换]]</button><button data-case="broken" aria-pressed="false">[[Broken link||记录断链]]</button><button data-case="compact" aria-pressed="false">[[Compacted||正常压缩]]</button><button data-case="linear" aria-pressed="false">[[Linear||正常续写]]</button>
+   </div>
+   <input id="file" type="file" accept=".jsonl,.ndjson" hidden><button id="open">[[Choose a .jsonl copy||选择本地 .jsonl 副本]]</button>
+ </div>
+ <noscript>[[Enable JavaScript for local checks or use the CLI on GitHub.||启用 JavaScript 后可离线检查，或使用仓库里的命令行工具。]]</noscript>
+ <div class="result" aria-live="polite">
+  <div><div id="status"></div><h2 id="verdict"></h2><p id="hint"></p><div id="extra"></div></div>
+  <div id="bars">
+   <div class="row"><span>[[Chat messages in file||文件内可解析的对话消息]]</span><b id="all"></b></div><div class="track"><i id="ab"></i></div>
+   <div class="row"><span>[[On the last entry’s path||沿末条记录可追溯]]</span><b id="active"></b></div><div class="track"><i id="cb"></i></div>
+   <div class="row"><span>[[Outside this path||不在这条路径上]]</span><b id="other"></b></div><div class="track"><i class="alt" id="ob"></i></div>
+   <p class="minor">[[Counts user and assistant entries. Compaction and edits may change what the model receives.||只计用户和助手消息。压缩和编辑可能改变模型实际接收的内容。]]</p>
+  </div>
+ </div>
+ <div class="note">[[The file stays in this tab. No uploads, edits, or message text in the report. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.||本页在内存中解析文件，不上传、不改写，不显示正文。支持 Pi v3、UTF-8、最大 32 MiB、10 万条记录。]]</div>
+</section>
+<div class="steps">
+ <div><h3><span>01</span>[[Preserve a copy||先备份文件]]</h3><p>[[Pi normally stores JSONL files in <code>~/.pi/agent/sessions/</code>. Back up the file before reopening it. Pi may add a newline when reading an unfinished last line.||默认目录为 <code>~/.pi/agent/sessions/</code>。重新打开之前先保留原始副本。Pi 读取末行没有换行的文件时，可能会补写换行。]]</p></div>
+ <div><h3><span>02</span>[[Verify the session||确认会话]]</h3><p>[[Use <code>/session</code> to check the current file. <code>pi --continue</code> opens the latest session for this directory. Use <code>pi --resume</code> to pick another.||用 <code>/session</code> 核对当前文件。<code>pi --continue</code> 继续当前目录最近的会话。<code>pi --resume</code> 可选其他会话。]]</p></div>
+ <div><h3><span>03</span>[[Explore the tree||查看分支]]</h3><p>[[In a healthy file, use <code>/tree</code> to find a familiar assistant reply and continue there. Selecting a user message puts it back into the editor.||若记录完整，在 <code>/tree</code> 中找到熟悉的助手回复，从该处继续。选择用户消息会把它放回编辑器，发送后可能新建分支。]]</p></div>
+</div>
+<details><summary>[[Why did Pi open an almost empty branch?||为什么同一个会话重开后像是空了？]]</summary><p>[[Pi follows parentId links from the final entry. Two instances writing from the same starting point can create different branches. If the shorter branch was written last, older turns may still exist on the other branch. Intentional branching can look identical.||Pi 从末条记录沿 parentId 向前找。两个实例都从同一条记录出发，末尾可能落到较短的分支。主动切换也会产生分支，仅凭文件无法判断原因。]] <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a></p></details>
+<details><summary>[[What if I saw ENOSPC or an orphan parentId?||出现 ENOSPC，或找不到 parentId，怎么办？]]</summary><p>[[A short write may leave a partial JSON line. Compare the reported lines with a backup. Do not splice the original. This tool checks structure and cannot recreate unsaved text.||写入中断可能留下不完整的 JSON 行。用行号对照备份，避免直接拼接原件。本工具检查结构，无法还原未保存的正文。]] <a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a></p></details>
+<details><summary>[[How was it tested? Can I use Codex?||如何验证？能用 Codex 吗？]]</summary><p>[[Five synthetic histories were checked with Pi 1.10.0 SessionManager. This independent tool also works as a Node.js CLI and an optional Codex skill. It inspects Pi files only.||使用 Pi 1.10.0 的 SessionManager 验证了五份合成历史。这个独立工具还提供 Node.js 命令行和可选的 Codex 技能。仅用于 Pi 会话。]] <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">[[Experiments||实验记录]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p></details>
+</main>
+<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check[[||-zh]].html">[[Download offline HTML||下载离线单页]]</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">[[Feedback without logs||匿名化反馈]]</a></span><span>[[Free · Read-only||免费 · 只读]] · v0.1.0</span></footer>
+<script>
+/*ENGINE*/
+const samples=/*SAMPLES*/;
+const el=id=>document.getElementById(id);
+const buttons=[...document.querySelectorAll("[data-case]")];
+const labels={
+branch:["[[Messages found off this path||发现分支外的消息]]","[[Try /tree to locate the earlier reply. Switching branches or interleaving two writers can both leave this pattern.||用 /tree 查找原来的回复。主动切换分支和两个实例交错写入，都可能留下这样的记录。]]"],
+damaged:["[[Check the file structure first||记录结构有异常，先保留副本]]","[[A missing or malformed record can break the path. These counts include readable entries only. Compare with a backup before assuming another branch exists.||这里只统计能解析的记录。损坏或缺失的父记录也会使路径变短，无法据此判定消息在另一条完整分支。请勿直接改写原件。]]"],
+compacted:["[[This path has a summary||这条路径有压缩记录]]","[[Earlier turns can remain on disk while a summary replaces them in context. Check what the summary retained.||较早的原文可能被摘要替代。请比较压缩前后的内容，检查摘要是否保留了关键信息。]]"],
+linear:["[[All chat entries are on this path||可解析的对话都在当前路径上]]","[[Check the directory, selected session and backups if something is still missing. A clean path cannot reveal messages that were never saved.||未发现分支外的对话或断链。若仍缺记录，请核对目录、会话文件与备份。无法发现从未写入的内容。]]"],
+empty:["[[Only a header was found||尚无可检查的记录]]","[[Confirm that you chose the intended file.||文件只有会话头。请确认选中了正确的会话副本。]]"]};
+const reasons={json:"[[Invalid JSON||无效 JSON]]",shape:"[[Missing or invalid field||字段不完整]]",order:"[[Invalid parent order||父记录顺序异常]]",missing:"[[Missing parent||找不到父记录]]",duplicate:"[[Duplicate ID||编号重复]]",boundary:"[[Invalid compaction boundary||压缩保留起点无效]]"};
+let request=0;
+function draw(text,example) {
+ const r=inspectPi(text);
+ el("panel").dataset.damage=String(r.status==="damaged");
+ el("bars").hidden=false;
+ el("status").textContent=example?"DEMO / "+example:"LOCAL / [[Selected copy||本地副本]]";
+ el("verdict").textContent=labels[r.status][0];
+ el("hint").textContent=labels[r.status][1];
+ const notes=[];
+ if (r.problems) notes.push(...r.details.map(p=>"[[Line ||第 ]]"+p.line+"[[ · || 行 · ]]"+reasons[p.reason]),"[[Structural issues · ||结构异常共 ]]"+r.problems+"[[ (up to 12 shown)|| 处，最多显示前 12 处]]");
+ if (r.lastLine) notes.push("[[Last indexed entry · line ||末条可索引记录在第 ]]"+r.lastLine+"[[|| 行]]"+(r.broken?"[[ · incomplete path||，向前追溯中断]]":""));
+ if(r.offPathLines.length)notes.push("[[Off-path messages · lines ||路径外的消息在第 ]]"+r.offPathLines.join("[[, ||、]]")+"[[|| 行]]"+(r.offPath>12?"[[ (last 12 only)||（只列最后 12 条）]]":""));
+ if(r.compactionLine) notes.push("[[Last compaction · line ||最近一次路径内压缩在第 ]]"+r.compactionLine+"[[|| 行]]");
+ el("extra").textContent=notes.join("\n");
+ el("extra").hidden=!notes.length;
+ for(const [k,m,n] of [ ["all","ab",r.total],["active","cb",r.current],["other","ob",r.offPath] ]){
+   el(k).textContent=n;el(m).style.width=(100*n/(r.total||1))+"%";
+ }
+}
+function select(b){buttons.forEach(a=>a.setAttribute("aria-pressed",String(a===b)))}
+for(const b of buttons)b.onclick=()=>{request++;select(b);draw(samples[b.dataset.case],b.textContent)};
+el("open").onclick=()=>el("file").click();
+el("file").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value="";const ticket=++request;select(null);
+ try{
+  if(file.size>MAX_BYTES)throw new Error("LIMIT");
+  const bytes=await file.arrayBuffer();if(ticket!==request)return;
+  draw(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+ }catch(err){
+  if(ticket!==request)return;
+  el("panel").dataset.damage="true";el("bars").hidden=true;el("extra").hidden=true;
+
+  el("status").textContent="LOCAL / [[No result||未检查]]";
+  el("verdict").textContent="[[Could not check this file||这份文件无法判读]]";
+  el("hint").textContent=({LIMIT:"[[File or record limit exceeded.||超出文件大小或记录数量限制。]]",VERSION:"[[Only Pi JSONL v3 is supported.||仅支持版本号为 3 的 Pi JSONL。]]",HEADER:"[[Missing or invalid Pi session header.||没有找到有效的 Pi 会话头。]]"})[err.message]||"[[Check that the file is readable and encoded as UTF-8.||文件无法读取，请检查 UTF-8 编码和副本。]]";
+ }
+};
+buttons[0].click();
+</script>
+</body>
+</html>

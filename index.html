@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pi Coding Agent history missing after pi --resume? | Pi Resume Check</title>
+<meta name="description" content="Find messages on another Pi session branch, broken parentId links after ENOSPC, and compaction markers. Free read-only JSONL checker in your browser.">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/">
+<meta property="og:title" content="Pi Resume Check · Find missing Pi session history">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/demo-en.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/">
+<meta property="og:description" content="Check a local copy for alternate branches, broken parent links and compaction.">
+<style>
+:root{--ink:#142f34;--sub:#486168;--teal:#00675e;--line:#d4dfda;--bg:#f5f7f3;--muted:#e8f2ea;--rust:#943910;--mono:Consolas,monospace}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.7 "Segoe UI","Microsoft YaHei",sans-serif}
+main,header,footer{max-width:1090px;margin:auto;padding:0 34px}
+header,footer,.row,.nav{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid var(--line);font-weight:700}
+header span:first-child{display:flex;align-items:center;gap:10px;font-size:18px;letter-spacing:-.35px}
+small,footer,.minor{font-size:13px;color:var(--sub)}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(29px,4vw,47px);letter-spacing:-1.6px;line-height:1.28;margin:29px 0 10px}
+h1 code{font-size:.95em;letter-spacing:-2px;background:none;color:var(--teal);padding:0}
+code{font-family:var(--mono);background:#e5ede8;padding:2px 5px;border-radius:4px;overflow-wrap:anywhere}
+.intro{color:var(--sub);max-width:840px}
+.panel{background:white;border:1px solid var(--line);border-radius:18px;margin:23px 0;box-shadow:0 6px 20px #153b3110;overflow:hidden}
+.nav{padding:16px 24px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-size:14px;font-weight:600;cursor:pointer;border-radius:8px;padding:9px 17px;background:var(--teal);border:1px solid transparent;color:white}
+button:hover{filter:brightness(1.12)}
+button:focus-visible,summary:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+.examples{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.examples button{background:white;color:var(--sub);padding:7px 11px}
+.examples [aria-pressed=true]{background:var(--muted);color:var(--teal)}
+#status{font:600 12px var(--mono);color:var(--teal);letter-spacing:1px}
+h2{line-height:1.4;font-size:24px;letter-spacing:-.45px;margin:8px 0}
+.result{display:grid;grid-template-columns:1.18fr 1fr;align-items:start;gap:34px;padding:26px}
+#hint{color:var(--sub);font-size:15px}
+#extra{margin-top:15px;border-left:3px solid var(--teal);font-size:14px;padding-left:12px;white-space:pre-line;overflow-wrap:anywhere}
+#bars{background:var(--bg);border-radius:12px;padding:20px}
+#bars b{font-family:var(--mono);font-size:19px}
+.track{background:#dfe6df;border-radius:3px;margin:4px 0 10px;height:9px}
+.track i{display:block;border-radius:3px;height:100%;background:var(--teal)}
+.track i.alt{background:#bd611f}
+#bars .row{font-size:14px}
+.note{border-top:1px solid var(--line);padding:11px 24px;font-size:13px;color:var(--sub)}
+#panel[data-damage=true] #status{color:var(--rust)}
+#panel[data-damage=true] #extra{border-color:var(--rust)}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:25px;margin:17px 0 28px}
+h3{font-size:17px;margin:0 0 6px}
+h3 span{font-family:var(--mono);color:var(--teal);margin-right:9px}
+.steps p,details p{font-size:14px;color:var(--sub)}
+details{border-top:1px solid var(--line);padding:14px 0}
+summary{font-weight:600;cursor:pointer}
+details p{margin-top:9px}
+footer{padding-top:13px;padding-bottom:33px;border-top:1px solid var(--line)}
+[hidden]{display:none!important}
+@media(max-width:740px){main,header,footer{padding-left:17px;padding-right:17px}header{height:auto;padding-top:14px;padding-bottom:14px}header small{font-size:11px}h1{margin-top:22px}.result,.steps{grid-template-columns:1fr;gap:19px}.result,.nav,.note{padding:16px}.nav{gap:9px}.examples button{font-size:13px;padding:7px}.intro{font-size:15px}h2{font-size:21px}.steps{margin-top:10px}button#open{width:100%}}
+.steps code{white-space:nowrap}
+h1{ text-wrap:balance }
+@media(max-width:460px){h1 span{display:block}}
+
+a{color:var(--teal);text-underline-offset:3px}header nav{display:flex;gap:17px;font-size:14px}
+header nav a{text-decoration:none}header nav a:hover{text-decoration:underline}
+footer a{margin-right:16px}.intro{max-width:900px}
+.nav button{font-size:14px}h1 code{white-space:nowrap}
+@media(max-width:600px){.nav button{font-size:13px}.examples button{padding:7px}.examples small{display:none}.examples{gap:1px}header nav{gap:12px}}
+@media(max-width:380px){header nav{font-size:12px}header span:first-child{font-size:16px}}
+</style>
+</head>
+<body>
+<header><span><svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#00675e" stroke-width="2.4" aria-hidden="true"><path d="M5 7v16M5 21C5 13 21 18 21 8"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="25" r="3"/><circle cx="21" cy="5" r="3"/></svg>Pi Resume Check</span><nav><a href="https://nickfast2025.github.io/pi-resume-check/zh/" hreflang="zh-Hans">中文</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<h1>Lost messages after <code>pi --resume</code>?</h1>
+<p class="intro">Stop writers and back up the Pi Coding Agent session before reopening it. Try a sample or check a local JSONL copy to see which messages are still reachable from the last entry.</p>
+<section class="panel" id="panel">
+ <div class="nav">
+   <div class="examples" aria-label="Examples"><small>Try</small>
+    <button data-case="split" aria-pressed="true">Split branch</button><button data-case="broken" aria-pressed="false">Broken link</button><button data-case="compact" aria-pressed="false">Compacted</button><button data-case="linear" aria-pressed="false">Linear</button>
+   </div>
+   <input id="file" type="file" accept=".jsonl,.ndjson" hidden><button id="open">Choose a .jsonl copy</button>
+ </div>
+ <noscript>Enable JavaScript for local checks or use the CLI on GitHub.</noscript>
+ <div class="result" aria-live="polite">
+  <div><div id="status"></div><h2 id="verdict"></h2><p id="hint"></p><div id="extra"></div></div>
+  <div id="bars">
+   <div class="row"><span>Chat messages in file</span><b id="all"></b></div><div class="track"><i id="ab"></i></div>
+   <div class="row"><span>On the last entry’s path</span><b id="active"></b></div><div class="track"><i id="cb"></i></div>
+   <div class="row"><span>Outside this path</span><b id="other"></b></div><div class="track"><i class="alt" id="ob"></i></div>
+   <p class="minor">Counts user and assistant entries. Compaction and edits may change what the model receives.</p>
+  </div>
+ </div>
+ <div class="note">The file stays in this tab. No uploads, edits, or message text in the report. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.</div>
+</section>
+<div class="steps">
+ <div><h3><span>01</span>Preserve a copy</h3><p>Pi normally stores JSONL files in <code>~/.pi/agent/sessions/</code>. Back up the file before reopening it. Pi may add a newline when reading an unfinished last line.</p></div>
+ <div><h3><span>02</span>Verify the session</h3><p>Use <code>/session</code> to check the current file. <code>pi --continue</code> opens the latest session for this directory. Use <code>pi --resume</code> to pick another.</p></div>
+ <div><h3><span>03</span>Explore the tree</h3><p>In a healthy file, use <code>/tree</code> to find a familiar assistant reply and continue there. Selecting a user message puts it back into the editor.</p></div>
+</div>
+<details><summary>Why did Pi open an almost empty branch?</summary><p>Pi follows parentId links from the final entry. Two instances writing from the same starting point can create different branches. If the shorter branch was written last, older turns may still exist on the other branch. Intentional branching can look identical. <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a></p></details>
+<details><summary>What if I saw ENOSPC or an orphan parentId?</summary><p>A short write may leave a partial JSON line. Compare the reported lines with a backup. Do not splice the original. This tool checks structure and cannot recreate unsaved text. <a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a></p></details>
+<details><summary>How was it tested? Can I use Codex?</summary><p>Five synthetic histories were checked with Pi 1.10.0 SessionManager. This independent tool also works as a Node.js CLI and an optional Codex skill. It inspects Pi files only. <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">Experiments</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p></details>
+</main>
+<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html">Download offline HTML</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">Feedback without logs</a></span><span>Free · Read-only · v0.1.0</span></footer>
+<script>
+/* Read-only Pi JSONL branch inspection. Only structural metadata leaves inspectPi. */
+"use strict";
+
+const MAX_BYTES = 32 * 1024 * 1024;
+const limit = 100000;
+function inspectPi(text) {
+  const entries = [], index = new Map(), errors = [];
+  const error = (line, reason) => errors.push({line, reason});
+  let version, count = 0, start = 0, line = 0;
+  while (start < text.length) {
+    line++;
+    const end = text.indexOf("\n", start);
+    const raw = text.slice(start, end < 0 ? text.length : end).trim();
+    start = end < 0 ? text.length : end + 1;
+    if (!raw) continue;
+    if (version && ++count > limit) throw new Error("LIMIT");
+    let obj;
+    try { obj = JSON.parse(raw); }
+    catch {
+      if (!version) throw new Error("HEADER");
+      error(line, "json"); continue;
+    }
+    if (!version) {
+      if (obj?.type !== "session" || typeof obj.id !== "string" || !obj.id) throw new Error("HEADER");
+      if (obj.version !== 3) throw new Error("VERSION");
+      version = obj.version;
+      continue;
+    }
+    if (!obj || typeof obj.type !== "string" || !obj.type || obj.type === "session" ||
+        typeof obj.id !== "string" || !obj.id ||
+        !(obj.parentId === null || (typeof obj.parentId === "string" && obj.parentId))) {
+      error(line, "shape"); continue;
+    }
+    if (index.has(obj.id)) { error(line, "duplicate"); continue; }
+    const role = obj.type === "message" ? obj.message?.role : null;
+    if (obj.type === "message" && (typeof role !== "string" || !role.trim())) error(line,"shape");
+    if (obj.type === "compaction" && typeof obj.summary !== "string") error(line,"shape");
+    const node = {line, key:obj.id, parent:obj.parentId, chat:role === "user" || role === "assistant",
+      compact:obj.type === "compaction", keep:obj.type === "compaction" ? obj.firstKeptEntryId : null,
+      children:[]};
+    entries.push(node);
+    index.set(node.key, node);
+  }
+  if (!version) throw new Error("HEADER");
+  // In an append-only tree the parent must precede the child. Reject cycles/forward links.
+  const roots = [];
+  for (const row of entries) {
+    if (row.parent === null) { roots.push(row); continue; }
+    const parent = index.get(row.parent);
+    if (!parent) { error(row.line, "missing"); roots.push(row); }
+    else if (parent.line >= row.line) { error(row.line, "order"); roots.push(row); }
+    else parent.children.push(row);
+  }
+  // Pi can keep from an ancestor or from the summary itself. Walk each edge once,
+  // without recursion, even for a 100k-line chain of compactions.
+  const ancestors = new Set(), stack = roots;
+  while (stack.length) {
+    const row = stack.pop();
+    if (ancestors.delete(row.key)) continue;
+    ancestors.add(row.key);
+    if (row.compact && !ancestors.has(row.keep)) error(row.line, "boundary");
+    stack.push(row);
+    for (const child of row.children) stack.push(child);
+  }
+  const total = entries.filter(x=>x.chat).length;
+  const last = entries.at(-1);
+  const path = new Set();
+  let compact = null, broken = false;
+  for (let step=last; step;) {
+    path.add(step.line);
+    if (!compact && step.compact) compact = step.line;
+    if (step.parent === null) break;
+    const parent = index.get(step.parent);
+    if (!parent || parent.line >= step.line) { broken = true; break; }
+    step = parent;
+  }
+  const current = entries.filter(x=>x.chat && path.has(x.line)).length;
+  const other = entries.filter(x=>x.chat && !path.has(x.line));
+  const leaves = entries.filter(x=>!x.children.length).map(x=>x.line);
+  // An invalid row can hide a branch. Never interpret damage as a healthy alternate path.
+  const status = errors.length ? "damaged" : !entries.length ? "empty" :
+    other.length ? "branch" : compact ? "compacted" : "linear";
+  return {status, version, entries:entries.length, total, current, offPath:other.length,
+    lastLine:last?.line ?? null, broken, compactionLine:compact, leafCount:leaves.length,
+    leafLines:leaves.slice(-12), offPathLines:other.slice(-12).map(x=>x.line),
+    problems:errors.length, details:errors.sort((a,b)=>a.line-b.line).slice(0,12)};
+}
+
+
+const samples={"split": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-split\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "linear": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-linear\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000003\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "broken": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-broken\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"mes{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"retry\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"next\",\"timestamp\":1767225603000}}\n", "compact": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-compact\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"compaction\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"summary\":\"summary\",\"firstKeptEntryId\":\"00000002\",\"tokensBefore\":1000}\n"};
+const el=id=>document.getElementById(id);
+const buttons=[...document.querySelectorAll("[data-case]")];
+const labels={
+branch:["Messages found off this path","Try /tree to locate the earlier reply. Switching branches or interleaving two writers can both leave this pattern."],
+damaged:["Check the file structure first","A missing or malformed record can break the path. These counts include readable entries only. Compare with a backup before assuming another branch exists."],
+compacted:["This path has a summary","Earlier turns can remain on disk while a summary replaces them in context. Check what the summary retained."],
+linear:["All chat entries are on this path","Check the directory, selected session and backups if something is still missing. A clean path cannot reveal messages that were never saved."],
+empty:["Only a header was found","Confirm that you chose the intended file."]};
+const reasons={json:"Invalid JSON",shape:"Missing or invalid field",order:"Invalid parent order",missing:"Missing parent",duplicate:"Duplicate ID",boundary:"Invalid compaction boundary"};
+let request=0;
+function draw(text,example) {
+ const r=inspectPi(text);
+ el("panel").dataset.damage=String(r.status==="damaged");
+ el("bars").hidden=false;
+ el("status").textContent=example?"DEMO / "+example:"LOCAL / Selected copy";
+ el("verdict").textContent=labels[r.status][0];
+ el("hint").textContent=labels[r.status][1];
+ const notes=[];
+ if (r.problems) notes.push(...r.details.map(p=>"Line "+p.line+" · "+reasons[p.reason]),"Structural issues · "+r.problems+" (up to 12 shown)");
+ if (r.lastLine) notes.push("Last indexed entry · line "+r.lastLine+""+(r.broken?" · incomplete path":""));
+ if(r.offPathLines.length)notes.push("Off-path messages · lines "+r.offPathLines.join(", ")+""+(r.offPath>12?" (last 12 only)":""));
+ if(r.compactionLine) notes.push("Last compaction · line "+r.compactionLine+"");
+ el("extra").textContent=notes.join("\n");
+ el("extra").hidden=!notes.length;
+ for(const [k,m,n] of [ ["all","ab",r.total],["active","cb",r.current],["other","ob",r.offPath] ]){
+   el(k).textContent=n;el(m).style.width=(100*n/(r.total||1))+"%";
+ }
+}
+function select(b){buttons.forEach(a=>a.setAttribute("aria-pressed",String(a===b)))}
+for(const b of buttons)b.onclick=()=>{request++;select(b);draw(samples[b.dataset.case],b.textContent)};
+el("open").onclick=()=>el("file").click();
+el("file").onchange=async e=>{
+ const file=e.target.files[0];if(!file)return;
+ e.target.value="";const ticket=++request;select(null);
+ try{
+  if(file.size>MAX_BYTES)throw new Error("LIMIT");
+  const bytes=await file.arrayBuffer();if(ticket!==request)return;
+  draw(new TextDecoder("utf-8",{fatal:true}).decode(bytes));
+ }catch(err){
+  if(ticket!==request)return;
+  el("panel").dataset.damage="true";el("bars").hidden=true;el("extra").hidden=true;
+
+  el("status").textContent="LOCAL / No result";
+  el("verdict").textContent="Could not check this file";
+  el("hint").textContent=({LIMIT:"File or record limit exceeded.",VERSION:"Only Pi JSONL v3 is supported.",HEADER:"Missing or invalid Pi session header."})[err.message]||"Check that the file is readable and encoded as UTF-8.";
+ }
+};
+buttons[0].click();
+</script>
+</body>
+</html>

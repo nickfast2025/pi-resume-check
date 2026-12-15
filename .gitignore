@@ -1,0 +1,12 @@
+*.jsonl
+*.ndjson
+!evidence/broken.jsonl
+!evidence/compact.jsonl
+!evidence/linear.jsonl
+!evidence/metadata.jsonl
+!evidence/split.jsonl
+.env*
+*.log
+__pycache__/
+.DS_Store
+node_modules/

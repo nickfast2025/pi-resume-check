@@ -1,0 +1,38 @@
+name: "Report a result · 反馈检查结果"
+description: "Counts and synthetic examples only. 请勿提交会话记录、截图或路径。"
+body:
+  - type: markdown
+    attributes:
+      value: |
+        This is public. Please leave out transcripts, screenshots, file paths, IDs and personal data.
+        这里是公开讨论区。请勿粘贴会话、截图、文件路径、编号或个人信息。
+  - type: input
+    id: version
+    attributes:
+      label: Pi and checker versions / 版本
+      placeholder: "Pi 1.10.0, Pi Resume Check v0.1.0"
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Interface / 使用方式
+      options:
+        - Web
+        - Offline HTML
+        - CLI
+        - Codex skill
+  - type: dropdown
+    id: outcome
+    attributes:
+      label: Result / 结果
+      options:
+        - branch
+        - damaged
+        - linear
+        - compacted
+        - empty
+        - No result / 无法检查
+  - type: textarea
+    id: result
+    attributes:
+      label: What did you expect? / 你期待看到什么？
+      description: "Use counts or fictional steps only. 请只提供计数或虚构的复现步骤。"

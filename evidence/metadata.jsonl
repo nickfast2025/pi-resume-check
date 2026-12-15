@@ -1,0 +1,5 @@
+{"type":"session","version":3,"id":"sample-metadata","timestamp":"2026-01-01T00:00:00.000Z","cwd":"/demo"}
+{"type":"message","id":"00000001","parentId":null,"timestamp":"2026-01-01T00:00:01.000Z","message":{"role":"user","content":"base","timestamp":1767225601000}}
+{"type":"message","id":"00000002","parentId":"00000001","timestamp":"2026-01-01T00:00:02.000Z","message":{"role":"user","content":"A1","timestamp":1767225602000}}
+{"type":"message","id":"00000003","parentId":"00000002","timestamp":"2026-01-01T00:00:03.000Z","message":{"role":"user","content":"A2","timestamp":1767225603000}}
+{"type":"model_change","id":"00000004","parentId":"00000001","timestamp":"2026-01-01T00:00:04.000Z","provider":"demo","modelId":"model-B"}
