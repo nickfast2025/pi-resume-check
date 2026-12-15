@@ -5,17 +5,21 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
-<title>[[Pi Coding Agent history missing after pi --resume? | Pi Resume Check||Pi --resume 后聊天记录不见了？检查 /tree 和 JSONL 分支 | Pi Resume Check]]</title>
-<meta name="description" content="[[Find messages on another Pi session branch, broken parentId links after ENOSPC, and compaction markers. Free read-only JSONL checker in your browser.||Pi Coding Agent 恢复会话只剩最后几条消息？免费检查本地 JSONL 副本，区分其他分支、记录断链和上下文压缩。无需上传聊天记录。]]">
+<title>[[Pi Coding Agent history missing after pi --resume? | Pi Resume Check||Pi 重启后聊天记录不见了？检查 pi --resume 空分支 | Pi Resume Check]]</title>
+<meta name="description" content="[[Check a Pi Coding Agent JSONL copy for missing chat history or tool results after resume. Locate other branches, broken parentId links and compaction. Free and local.||Pi Coding Agent 恢复会话后只剩几条消息，或工具结果不见了？用本地 JSONL 副本检查 /tree 分支、parentId 断链和上下文压缩。免费、只读，无需上传。]]">
 <link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]">
 <link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/">
 <link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/">
-<meta property="og:title" content="[[Pi Resume Check · Find missing Pi session history||Pi Resume Check · 找回 Pi 历史分支]]">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/">
+<meta property="og:title" content="[[Pi Resume Check · Where did my chat history go?||Pi Resume Check · 重启后，聊天记录去哪了？]]">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="[[en_US||zh_CN]]">
 <meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/demo-[[en||zh]].png">
+<meta property="og:image:alt" content="[[Two of four chat messages are outside the last branch.||四条对话消息中有两条在当前路径外。]]">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]">
-<meta property="og:description" content="[[Check a local copy for alternate branches, broken parent links and compaction.||只读检查另一条分支、父记录缺失与上下文压缩。]]">
+<meta property="og:description" content="[[Trace chat messages and tool results across branches in a local Pi JSONL copy.||在 Pi 会话副本中追踪分支、压缩和工具结果，文件留在本地。]]">
 <style>
 :root{--ink:#142f34;--sub:#486168;--teal:#00675e;--line:#d4dfda;--bg:#f5f7f3;--muted:#e8f2ea;--rust:#943910;--mono:Consolas,monospace}
 *{box-sizing:border-box}
@@ -72,48 +76,107 @@ footer a{margin-right:16px}.intro{max-width:900px}
 .nav button{font-size:14px}h1 code{white-space:nowrap}
 @media(max-width:600px){.nav button{font-size:13px}.examples button{padding:7px}.examples small{display:none}.examples{gap:1px}header nav{gap:12px}}
 @media(max-width:380px){header nav{font-size:12px}header span:first-child{font-size:16px}}
+.samples{display:grid;gap:3px}
+.examples small{width:81px;font-weight:600}
+.examples button{padding:5px 10px;scroll-margin-top:155px}
+#tools{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}
+#toolpaths,#callreport{font-size:14px;color:var(--sub);white-space:pre-line}
+#toolpaths{color:var(--teal);font-weight:600}
+.answers{max-width:868px;margin-bottom:35px}
+.answers section{border-top:1px solid var(--line);padding:18px 0;scroll-margin-top:18px}
+.answers h2{font-size:20px;margin:0 0 6px}
+.answers p{color:var(--sub);font-size:15px}
+.answers p+p{margin-top:8px}
+.answers .sources{font-size:13px}
+@media(max-width:940px){.nav{align-items:flex-start;gap:10px}.nav button#open{width:100%}}
+@media(max-width:600px){.samples{width:100%;gap:5px}.examples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.examples small{display:block;grid-column:1/-1;width:auto}.examples button{padding:5px 2px;font-size:12px}.answers h2{font-size:18px}}
+@media(max-width:375px){.examples{grid-template-columns:repeat(2,minmax(0,1fr))}.examples button{background-color:var(--bg)}.examples [aria-pressed=true]{background:var(--muted)}}
 </style>
 </head>
 <body>
 <header><span><svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#00675e" stroke-width="2.4" aria-hidden="true"><path d="M5 7v16M5 21C5 13 21 18 21 8"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="25" r="3"/><circle cx="21" cy="5" r="3"/></svg>Pi Resume Check</span><nav><a href="https://nickfast2025.github.io/pi-resume-check/[[zh/||]]" hreflang="[[zh-Hans||en]]">[[中文||English]]</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
 <main>
 <h1>[[Lost messages after <code>pi --resume</code>?||<code>pi --resume</code> 后，<span>聊天记录不见了？</span>]]</h1>
-<p class="intro">[[Stop writers and back up the Pi Coding Agent session before reopening it. Try a sample or check a local JSONL copy to see which messages are still reachable from the last entry.||先停止写入并备份 Pi Coding Agent 会话，再重新打开。试用下方样例，或选取本地 JSONL 副本，看看从最后一条记录能找到哪些消息。]]</p>
-<section class="panel" id="panel">
+<p class="intro">[[Before reopening a Pi Coding Agent session, stop writes and make a copy. Try an example or check the JSONL copy to see which messages and tool results are still on the last branch.||先停止所有实例写入，备份 Pi Coding Agent 会话文件，再重新打开。试用样例或检查 JSONL 副本，看看哪些聊天记录和工具结果还在末条记录所在的分支上。]]</p>
+<noscript><p>[[For the local checker, enable JavaScript or use the||本地检查需要启用 JavaScript，也可使用]] <a href="https://github.com/nickfast2025/pi-resume-check#run-locally-with-nodejs">Node.js CLI</a>[[. The answers below work offline.||。下方指南可直接阅读。]]</p></noscript>
+<section class="panel" id="panel" hidden>
  <div class="nav">
-   <div class="examples" aria-label="[[Examples||内置样例]]"><small>[[Try||样例]]</small>
-    <button data-case="split" aria-pressed="true">[[Split branch||分支切换]]</button><button data-case="broken" aria-pressed="false">[[Broken link||记录断链]]</button><button data-case="compact" aria-pressed="false">[[Compacted||正常压缩]]</button><button data-case="linear" aria-pressed="false">[[Linear||正常续写]]</button>
+   <div class="samples">
+    <div class="examples" role="group" aria-label="[[History examples||聊天记录样例]]"><small>[[History||聊天记录]]</small>
+     <button id="split" data-case="split" aria-pressed="true">[[Split branch||分支切换]]</button><button id="broken" data-case="broken" aria-pressed="false">[[Broken link||记录断链]]</button><button id="compact" data-case="compact" aria-pressed="false">[[Compaction||上下文压缩]]</button><button id="linear" data-case="linear" aria-pressed="false">[[Linear||正常续写]]</button>
+    </div>
+    <div class="examples" role="group" aria-label="[[Tool result examples||工具结果样例]]"><small>[[Tool result||工具结果]]</small>
+     <button id="tool-branch" data-case="tool-branch" aria-pressed="false">[[Off path||另一分支]]</button><button id="tool-missing" data-case="tool-missing" aria-pressed="false">[[No match||未匹配]]</button><button id="tool-compact" data-case="tool-compact" aria-pressed="false">[[Summarized||压缩前]]</button><button id="tool-kept" data-case="tool-kept" aria-pressed="false">[[On path||当前分支]]</button>
+    </div>
    </div>
    <input id="file" type="file" accept=".jsonl,.ndjson" hidden><button id="open">[[Choose a .jsonl copy||选择本地 .jsonl 副本]]</button>
  </div>
- <noscript>[[Enable JavaScript for local checks or use the CLI on GitHub.||启用 JavaScript 后可离线检查，或使用仓库里的命令行工具。]]</noscript>
  <div class="result" aria-live="polite">
   <div><div id="status"></div><h2 id="verdict"></h2><p id="hint"></p><div id="extra"></div></div>
   <div id="bars">
+   <div id="tools" hidden>
+    <div class="row"><strong>[[Tool result rows in file||文件内的工具结果记录]]</strong><b id="tooltotal"></b></div>
+    <p id="toolpaths"></p><p id="callreport"></p>
+   </div>
    <div class="row"><span>[[Chat messages in file||文件内可解析的对话消息]]</span><b id="all"></b></div><div class="track"><i id="ab"></i></div>
    <div class="row"><span>[[On the last entry’s path||沿末条记录可追溯]]</span><b id="active"></b></div><div class="track"><i id="cb"></i></div>
    <div class="row"><span>[[Outside this path||不在这条路径上]]</span><b id="other"></b></div><div class="track"><i class="alt" id="ob"></i></div>
    <p class="minor">[[Counts user and assistant entries. Compaction and edits may change what the model receives.||只计用户和助手消息。压缩和编辑可能改变模型实际接收的内容。]]</p>
   </div>
  </div>
- <div class="note">[[The file stays in this tab. No uploads, edits, or message text in the report. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.||本页在内存中解析文件，不上传、不改写，不显示正文。支持 Pi v3、UTF-8、最大 32 MiB、10 万条记录。]]</div>
+ <div class="note">[[Free, read-only, local to this tab. No uploads or message text in reports. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.||免费，只在本页内存中解析，不上传、不改写，不显示正文。支持 Pi v3、UTF-8、最大 32 MiB、10 万条记录。]]</div>
 </section>
 <div class="steps">
  <div><h3><span>01</span>[[Preserve a copy||先备份文件]]</h3><p>[[Pi normally stores JSONL files in <code>~/.pi/agent/sessions/</code>. Back up the file before reopening it. Pi may add a newline when reading an unfinished last line.||默认目录为 <code>~/.pi/agent/sessions/</code>。重新打开之前先保留原始副本。Pi 读取末行没有换行的文件时，可能会补写换行。]]</p></div>
  <div><h3><span>02</span>[[Verify the session||确认会话]]</h3><p>[[Use <code>/session</code> to check the current file. <code>pi --continue</code> opens the latest session for this directory. Use <code>pi --resume</code> to pick another.||用 <code>/session</code> 核对当前文件。<code>pi --continue</code> 继续当前目录最近的会话。<code>pi --resume</code> 可选其他会话。]]</p></div>
  <div><h3><span>03</span>[[Explore the tree||查看分支]]</h3><p>[[In a healthy file, use <code>/tree</code> to find a familiar assistant reply and continue there. Selecting a user message puts it back into the editor.||若记录完整，在 <code>/tree</code> 中找到熟悉的助手回复，从该处继续。选择用户消息会把它放回编辑器，发送后可能新建分支。]]</p></div>
 </div>
-<details><summary>[[Why did Pi open an almost empty branch?||为什么同一个会话重开后像是空了？]]</summary><p>[[Pi follows parentId links from the final entry. Two instances writing from the same starting point can create different branches. If the shorter branch was written last, older turns may still exist on the other branch. Intentional branching can look identical.||Pi 从末条记录沿 parentId 向前找。两个实例都从同一条记录出发，末尾可能落到较短的分支。主动切换也会产生分支，仅凭文件无法判断原因。]] <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a></p></details>
-<details><summary>[[What if I saw ENOSPC or an orphan parentId?||出现 ENOSPC，或找不到 parentId，怎么办？]]</summary><p>[[A short write may leave a partial JSON line. Compare the reported lines with a backup. Do not splice the original. This tool checks structure and cannot recreate unsaved text.||写入中断可能留下不完整的 JSON 行。用行号对照备份，避免直接拼接原件。本工具检查结构，无法还原未保存的正文。]] <a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a></p></details>
-<details><summary>[[How was it tested? Can I use Codex?||如何验证？能用 Codex 吗？]]</summary><p>[[Five synthetic histories were checked with Pi 1.10.0 SessionManager. This independent tool also works as a Node.js CLI and an optional Codex skill. It inspects Pi files only.||使用 Pi 1.10.0 的 SessionManager 验证了五份合成历史。这个独立工具还提供 Node.js 命令行和可选的 Codex 技能。仅用于 Pi 会话。]] <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">[[Experiments||实验记录]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p></details>
+<div class="answers">
+ <section id="missing-tool-result">
+  <h2>[[I saw a tool finish. Why does Pi say “No result provided”?||工具明明跑完了，为什么 Pi 却显示 “No result provided”？]]</h2>
+  <p>[[A finished display and a saved result are separate events. In the <a href="#tool-branch">off-path example</a>, line 4 holds a <code>toolResult</code> that line 5 skips. In the <a href="#tool-missing">unmatched example</a> there is no row with the same call ID. Both reopen with the same Pi context. Check the external service before repeating an action.||屏幕显示完成时，结果可能还没写入文件。<a href="#tool-branch">另一分支样例</a>的第 4 行有 <code>toolResult</code>，但从第 5 行回溯会跳过它。<a href="#tool-missing">未匹配样例</a>里则没有相同调用 ID 的结果。两者重开后的 Pi 上下文完全相同。重试前先向外部系统核实执行状态。]]</p>
+  <p><a href="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]missing-tool-result/">[[Compare four tool result cases, line by line →||逐行比较工具结果的四种去向 →]]</a></p>
+ </section>
+ <section id="empty-branch">
+  <h2>[[Why did Pi open an empty branch after restart?||Pi 重启后聊天记录只剩几条，原来的分支在哪？]]</h2>
+  <p>[[Pi follows <code>parentId</code> from the final entry. In the <a href="#split">split example</a> the file has four chat messages. The reopened path includes only two. A second instance writing from an earlier point and an intentional fork in the tree can look alike. Check the file with <code>/session</code>, then look for a familiar reply in <code>/tree</code>.||Pi 从末条记录沿 <code>parentId</code> 回溯。<a href="#split">分支样例</a>的文件里有四条消息，重新打开只能追溯到两条。两个实例从旧位置写入和主动切换分支，可能留下相同的记录。先用 <code>/session</code> 核对文件，再在 <code>/tree</code> 中找熟悉的回复。]]</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/sessions.md">[[Pi session commands||Pi 会话命令]]</a> · <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a> · <a href="https://github.com/earendil-works/pi/issues/11684">Pi #11684</a></p>
+ </section>
+ <section id="missing-from-chat">
+  <h2>[[It’s in the file. Why is it missing from chat?||文件里有，为什么聊天窗口看不到？]]</h2>
+  <p>[[First check the branch. If the entry is on it, clear the search in <code>/tree</code> and check the filter. In Pi 1.10.0 the default shortcut <code>Ctrl+A</code> toggles all entries. <code>Ctrl+T</code> toggles hiding tool results. If the entry is visible but the model seems to have forgotten it, check compaction next.||先核对分支。记录就在当前路径上时，清空 <code>/tree</code> 搜索词并检查筛选条件。Pi 1.10.0 的默认快捷键 <code>Ctrl+A</code> 切换显示全部记录，<code>Ctrl+T</code> 切换是否隐藏工具结果。如果能看见原文，但模型似乎忘记了内容，再检查压缩。]]</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/keybindings.md#L170-L183">[[Pi tree shortcuts||Pi 分支快捷键]]</a> · [[Similar symptoms in other apps from AI Agent Recovery Bulletin||其他应用的相似现象见《AI Agent 中断与恢复问题公报》]] <a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/002/index[[.en||]].html#Q017">Q017</a> · <a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/002/index[[.en||]].html#Q021">Q021</a></p>
+ </section>
+ <section id="compaction">
+  <h2>[[The text is in the JSONL. Why can’t Pi remember it after compaction?||JSONL 里明明有记录，为什么压缩后 Pi 不记得了？]]</h2>
+  <p>[[Find the latest <code>compaction</code> on the selected path. Its <code>firstKeptEntryId</code> marks the retained range. In the <a href="#tool-compact">compaction example</a>, line 4 is still on the path, but the retained range starts at line 5. Pi rebuilds the context from a summary and the later turn. Check what the summary preserved. Context edits can also change what reaches a model.||找到当前路径上最后一条 <code>compaction</code>，其中 <code>firstKeptEntryId</code> 标出保留起点。<a href="#tool-compact">压缩样例</a>里第 4 行仍在路径上，但只从第 5 行起保留原记录。Pi 重建上下文时用到的是摘要和后续消息。请核对摘要保留了哪些信息，另留意上下文编辑也会影响模型输入。]]</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/session-format.md">[[Pi session format||Pi 会话格式]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-compact.jsonl">[[Example file||样本文件]]</a></p>
+  <p><a href="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]after-compaction/">[[Find older messages after “Compacted from … tokens” →||出现 “Compacted from … tokens” 后，怎样查看早期消息 →]]</a></p>
+ </section>
+ <section id="broken-parent">
+  <h2>[[What if I saw ENOSPC or an orphan parentId?||磁盘写满提示 ENOSPC，或找不到 parentId，怎么办？]]</h2>
+  <p>[[A short write may leave a partial JSON line. In the <a href="#broken">broken example</a> line 3 is incomplete and line 4 points to a missing parent. Preserve the original and compare the lines with a backup. Counts may be partial. The checker cannot recreate unsaved text.||写入中断可能留下不完整的 JSON 行。<a href="#broken">断链样例</a>中第 3 行损坏，第 4 行找不到父记录。请保留原件，用行号对照备份。此时计数可能不全，检查器无法还原未保存的正文。]]</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/broken.jsonl">[[Example file||样本文件]]</a></p>
+ </section>
+ <section id="codex">
+  <h2>[[Can Codex check a Pi session locally?||可以用 Codex 检查本地 Pi 会话吗？]]</h2>
+  <p>[[Yes. Install the <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a> and ask <code>$pi-resume-check</code> to check one named Pi copy. Or run <code>node check.cjs ./copy.jsonl</code> from the repository. Share only counts and line numbers. This independent tool reads Pi sessions only.||可以。安装 <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex 技能</a>后，用 <code>$pi-resume-check</code> 指定一份 Pi 副本。也可在仓库目录运行 <code>node check.cjs ./copy.jsonl</code>。请只分享计数和行号。这个独立工具仅支持 Pi 会话。]]</p>
+  <p class="sources"><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/[[README.md||README.zh-CN.md]]">[[Setup and limitations||使用方法与限制]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">[[Nine synthetic histories tested with Pi 1.10.0||经 Pi 1.10.0 验证的九份合成会话]]</a></p>
+ </section>
+</div>
 </main>
-<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check[[||-zh]].html">[[Download offline HTML||下载离线单页]]</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">[[Feedback without logs||匿名化反馈]]</a></span><span>[[Free · Read-only||免费 · 只读]] · v0.1.0</span></footer>
+<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check[[||-zh]].html">[[Download offline HTML||下载离线单页]]</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">[[Feedback without logs||匿名化反馈]]</a></span><span>[[Free · Read-only||免费 · 只读]] · v0.2.0</span></footer>
 <script>
 /*ENGINE*/
 const samples=/*SAMPLES*/;
 const el=id=>document.getElementById(id);
 const buttons=[...document.querySelectorAll("[data-case]")];
 const labels={
+blankSummary:["[[The latest summary is blank||最近一次压缩的摘要为空]]","[[The latest summary on this path contains no non-whitespace text. Check the earlier lines against a backup before continuing.||当前路径最近一条摘要只有空白或空字符串。请先按行号对照早期记录与备份，再决定是否继续。]]"],
+offTool:["[[Tool result outside this path||工具结果保存在另一条分支上]]","[[A result row is present outside the last entry’s path. Inspect the indicated lines on the copy and compare /tree. A result can also record an error or cancellation.||文件里有工具结果记录，但从末条记录无法追溯到它。对照副本行号和 /tree。结果记录也可能表示失败或取消。]]"],
+noTool:["[[Call without a matching result||有工具调用未找到匹配结果]]","[[This copy has a call with no matching result ID. The action may still be running or may already have completed. Verify its external state before retrying.||副本里有工具调用，但没有对应 ID 的结果。操作可能仍在运行，也可能已经完成。重试之前请先核对外部系统状态。]]"],
+uncertain:["[[Tool call match is uncertain||工具调用与结果的对应关系不确定]]","[[A blank or repeated ID or a result outside the call’s descendants can prevent a reliable match. Check a backup before drawing conclusions.||调用编号为空、编号重复或结果不在调用的后代节点中，都会影响匹配。请先对照备份。]]"],
+keptTool:["[[Tool result on this path||当前路径上有匹配的工具结果]]","[[A matching row is stored on the path. It can record an error or cancellation. Check the external system for the outcome.||已找到匹配的结果记录。它也可能表示失败或取消。请到外部系统核实实际执行情况。]]"],
 branch:["[[Messages found off this path||发现分支外的消息]]","[[Try /tree to locate the earlier reply. Switching branches or interleaving two writers can both leave this pattern.||用 /tree 查找原来的回复。主动切换分支和两个实例交错写入，都可能留下这样的记录。]]"],
 damaged:["[[Check the file structure first||记录结构有异常，先保留副本]]","[[A missing or malformed record can break the path. These counts include readable entries only. Compare with a backup before assuming another branch exists.||这里只统计能解析的记录。损坏或缺失的父记录也会使路径变短，无法据此判定消息在另一条完整分支。请勿直接改写原件。]]"],
 compacted:["[[This path has a summary||这条路径有压缩记录]]","[[Earlier turns can remain on disk while a summary replaces them in context. Check what the summary retained.||较早的原文可能被摘要替代。请比较压缩前后的内容，检查摘要是否保留了关键信息。]]"],
@@ -121,18 +184,63 @@ linear:["[[All chat entries are on this path||可解析的对话都在当前路�
 empty:["[[Only a header was found||尚无可检查的记录]]","[[Confirm that you chose the intended file.||文件只有会话头。请确认选中了正确的会话副本。]]"]};
 const reasons={json:"[[Invalid JSON||无效 JSON]]",shape:"[[Missing or invalid field||字段不完整]]",order:"[[Invalid parent order||父记录顺序异常]]",missing:"[[Missing parent||找不到父记录]]",duplicate:"[[Duplicate ID||编号重复]]",boundary:"[[Invalid compaction boundary||压缩保留起点无效]]"};
 let request=0;
+function describe(r){
+ const c=r.toolCalls;
+ if(r.status==="damaged")return "damaged";
+ if(r.retention?.summaryBlank)return "blankSummary";
+ if(r.status==="branch" && !r.offPath)return "offTool";
+ if(r.status!=="linear")return r.status;
+ if(c.unmatched)return "noTool";
+ if(c.ambiguous)return "uncertain";
+ if(c.matched)return "keptTool";
+ return "linear";
+}
+function toolReport(r,notes){
+ const t=r.toolResults,c=r.toolCalls;
+ el("tools").hidden=!(t.total || c?.current);
+ el("tooltotal").textContent=t.total;
+ el("toolpaths").textContent="[[On path ||路径内 ]]"+t.current+"[[ · Off path || · 路径外 ]]"+t.offPath;
+ const parts=[];
+ if(c?.current){
+   parts.push("[[Calls on path ||路径内调用 ]]"+c.current+"[[ · Matched here || · 本路径匹配 ]]"+c.matched);
+   if(c.offPathOnly)parts.push("[[Matched off path only ||仅另一分支匹配 ]]"+c.offPathOnly);
+   if(c.unmatched)parts.push("[[No matching ID ||无匹配结果 ]]"+c.unmatched);
+   if(c.ambiguous)parts.push("[[Ambiguous ||无法判断 ]]"+c.ambiguous);
+ }
+ if(t.unkeyed)parts.push("[[Results without usable IDs ||结果编号缺失 ]]"+t.unkeyed);
+ el("callreport").textContent=parts.join("\n");
+ const list=(label,lines)=>{
+   if(lines?.length)notes.push(label+(lines.length===1?"[[line ||]]":"[[lines ||]]")+lines.join("[[, ||、]]")+"[[|| 行]]");
+ };
+ list("[[Off-path results · ||路径外结果在第 ]]",t.offPathLines);
+ list("[[Calls matched elsewhere · ||仅另一分支有匹配的调用在第 ]]",c?.offPathOnlyLines);
+ list("[[Unmatched calls · ||未匹配的调用在第 ]]",c?.unmatchedLines);
+ list("[[Ambiguous calls · ||无法判断的调用在第 ]]",c?.ambiguousLines);
+ if(r.retention){
+   const k=r.retention;
+   notes.push("[[Retained range begins at line ||压缩保留起点在第 ]]"+k.firstKeptLine+"[[|| 行]]");
+   notes.push("[[Before this range · chat ||起点之前的对话 ]]"+k.chatBefore+"[[ · tool results || · 工具结果 ]]"+k.toolResultsBefore);
+   list("[[Earlier chat · ||起点之前的对话在第 ]]",k.chatLines);
+   list("[[Earlier tool results · ||起点之前的结果在第 ]]",k.toolResultLines);
+ }
+ if(t.offPath>12||c?.offPathOnly>12||c?.unmatched>12||c?.ambiguous>12||r.retention?.toolResultsBefore>12||r.retention?.chatBefore>12)
+   notes.push("[[Up to 12 recent lines per group.||每组最多列出最后 12 个行号。]]");
+ if((c?.unmatched||c?.ambiguous)&&describe(r)!=="noTool")notes.push("[[Verify the action before any retry.||重试前先核实操作是否已执行。]]");
+}
 function draw(text,example) {
  const r=inspectPi(text);
  el("panel").dataset.damage=String(r.status==="damaged");
  el("bars").hidden=false;
  el("status").textContent=example?"DEMO / "+example:"LOCAL / [[Selected copy||本地副本]]";
- el("verdict").textContent=labels[r.status][0];
- el("hint").textContent=labels[r.status][1];
+ const [title,hint]=labels[describe(r)];
+ el("verdict").textContent=title;
+ el("hint").textContent=hint;
  const notes=[];
  if (r.problems) notes.push(...r.details.map(p=>"[[Line ||第 ]]"+p.line+"[[ · || 行 · ]]"+reasons[p.reason]),"[[Structural issues · ||结构异常共 ]]"+r.problems+"[[ (up to 12 shown)|| 处，最多显示前 12 处]]");
  if (r.lastLine) notes.push("[[Last indexed entry · line ||末条可索引记录在第 ]]"+r.lastLine+"[[|| 行]]"+(r.broken?"[[ · incomplete path||，向前追溯中断]]":""));
  if(r.offPathLines.length)notes.push("[[Off-path messages · lines ||路径外的消息在第 ]]"+r.offPathLines.join("[[, ||、]]")+"[[|| 行]]"+(r.offPath>12?"[[ (last 12 only)||（只列最后 12 条）]]":""));
  if(r.compactionLine) notes.push("[[Last compaction · line ||最近一次路径内压缩在第 ]]"+r.compactionLine+"[[|| 行]]");
+ toolReport(r,notes);
  el("extra").textContent=notes.join("\n");
  el("extra").hidden=!notes.length;
  for(const [k,m,n] of [ ["all","ab",r.total],["active","cb",r.current],["other","ob",r.offPath] ]){
@@ -140,11 +248,18 @@ function draw(text,example) {
  }
 }
 function select(b){buttons.forEach(a=>a.setAttribute("aria-pressed",String(a===b)))}
-for(const b of buttons)b.onclick=()=>{request++;select(b);draw(samples[b.dataset.case],b.textContent)};
+function showExample(b){request++;select(b);draw(samples[b.dataset.case],b.textContent)}
+function exampleFromHash(){return buttons.find(b=>"#"+b.id===location.hash)}
+for(const b of buttons)b.onclick=()=>{
+ showExample(b);
+ // Only a public sample name can enter the URL. Offline viewers may block history.
+ if(location.protocol==="https:")history.replaceState(null,"","#"+b.id);
+};
 el("open").onclick=()=>el("file").click();
 el("file").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  e.target.value="";const ticket=++request;select(null);
+ if(location.protocol==="https:"&&exampleFromHash())history.replaceState(null,"",location.pathname+location.search);
  try{
   if(file.size>MAX_BYTES)throw new Error("LIMIT");
   const bytes=await file.arrayBuffer();if(ticket!==request)return;
@@ -158,7 +273,16 @@ el("file").onchange=async e=>{
   el("hint").textContent=({LIMIT:"[[File or record limit exceeded.||超出文件大小或记录数量限制。]]",VERSION:"[[Only Pi JSONL v3 is supported.||仅支持版本号为 3 的 Pi JSONL。]]",HEADER:"[[Missing or invalid Pi session header.||没有找到有效的 Pi 会话头。]]"})[err.message]||"[[Check that the file is readable and encoded as UTF-8.||文件无法读取，请检查 UTF-8 编码和副本。]]";
  }
 };
-buttons[0].click();
+function showLinkedExample() {
+ const choice=exampleFromHash();
+ if(choice)showExample(choice);
+}
+el("panel").hidden=false;
+showExample(exampleFromHash()||buttons[0]);
+addEventListener("hashchange",showLinkedExample);
+for(const a of document.querySelectorAll('a[href^="#"]'))a.addEventListener("click",()=>{
+ if(a.hash===location.hash)showLinkedExample();
+});
 </script>
 </body>
 </html>

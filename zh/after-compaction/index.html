@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pi 压缩后旧消息不见了？查看 JSONL 历史和摘要 | Pi Resume Check</title>
+<meta name="description" content="Pi Coding Agent 压缩后滚动到顶部也找不到早期聊天？对照 JSONL 原文、分支和 firstKeptEntryId，查清压缩保留了哪些消息、摘要是否为空。">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/zh/after-compaction/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/after-compaction/">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Pi 压缩后旧消息不见了？查看 JSONL 历史和摘要 | Pi Resume Check">
+<meta property="og:description" content="Pi Coding Agent 压缩后滚动到顶部也找不到早期聊天？对照 JSONL 原文、分支和 firstKeptEntryId，查清压缩保留了哪些消息、摘要是否为空。">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/zh/after-compaction/">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/compact-zh.png">
+<meta property="og:image:alt" content="两条对话仍在文件里，其中一条早于压缩保留起点。">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f34;--sub:#445f63;--green:#00675e;--muted:#e5f0e8;--rust:#923e18;--line:#cedcd6;--mono:Consolas,"Liberation Mono",monospace}
+body{background:#f5f7f3;color:var(--ink);margin:0;font:16px/1.73 "Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:3px}a:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+header,footer,main{width:min(900px,100% - 44px);margin-inline:auto}
+header,nav,footer,.actions,.by{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header>a{font-size:18px;color:var(--ink);font-weight:700;text-decoration:none;letter-spacing:-.4px}
+nav,footer,.by,.sources,.actions{font-size:14px}
+main{margin-top:36px}footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--sub)}
+.kicker{color:var(--green);font:600 13px/1.6 var(--mono);letter-spacing:1px}
+h1,h2,h3{line-height:1.24;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,4.2vw,46px);letter-spacing:-1.45px;margin:12px 0 15px}
+h1 span{color:var(--green)}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.55px;margin-bottom:13px}
+h3{font-size:18px}
+p{margin:8px 0 14px}p,li{max-width:82ch;overflow-wrap:anywhere}
+.lead{font-size:18px;line-height:1.6}.by,.sources{color:var(--sub)}
+section{margin-block:36px;scroll-margin-top:16px}
+code,pre{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+code{border-radius:4px;background:#e5ede8;padding:2px 4px}
+pre{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:white;white-space:pre-wrap}
+pre code{background:none;padding:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.case{background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden;padding:20px}
+.case p{font-size:15px;margin:10px 0;color:var(--sub)}
+.case>a{font-size:14px;font-weight:600}
+.rows{font:14px/1.6 var(--mono);margin:16px 0 10px;display:grid;gap:5px}
+.rows div{display:grid;align-items:center;grid-template-columns:30px auto 1fr;gap:8px;background:#ebf3ed;padding:6px 9px;border-radius:5px}
+.rows b{color:var(--green);font-weight:500;border-right:1px solid var(--line)}
+.rows em{font:13px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;color:var(--sub)}
+.rows .side{background:#fcf0dd;color:var(--rust)}
+.rows .side b,.rows .side em{color:var(--rust)}
+.rows .plain{background:#f3f6f4}
+.notice{font-size:15px;border-left:3px solid var(--green);padding:1px 0 1px 16px;margin:21px 0}
+.actions{justify-content:flex-start;margin:20px 0}
+.primary{background:var(--green);color:white;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary:hover{background:#064f48}
+.outcomes{margin:0}.outcomes>div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:34% auto;gap:16px}
+dt{font-weight:600}dd{margin:0;color:var(--sub)}dt code{display:inline-block;font-size:13px;font-weight:400;margin-top:5px}
+li{margin:7px 0}ul,ol{padding-left:21px}
+@media(max-width:760px){header,footer,main{width:calc(100% - 34px)}.pair,.outcomes>div{grid-template-columns:1fr}.outcomes>div{gap:6px}header{gap:10px}main{margin-top:24px}.lead{font-size:17px}.case{padding:15px}.actions{gap:14px}nav{gap:11px}section{margin-block:28px}.by{gap:5px}}
+@media(max-width:370px){.rows div{grid-template-columns:20px auto 1fr;font-size:13px;gap:5px}.rows em{font-size:12px}header>a{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a href="../">← Pi Resume Check</a><nav><a href="https://nickfast2025.github.io/pi-resume-check/after-compaction/" hreflang="en">English</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<article>
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; 上下文压缩</div>
+<h1>Pi <span>压缩上下文</span>之后，旧消息被删了吗？</h1>
+<p class="lead">正常压缩会在会话文件中追加摘要，并保留一段较新的消息。较早的原文仍在文件中。看到 “Compacted from … tokens” 后，即使滚动到顶部也可能只看到近期对话。重开会话前先备份 JSONL。</p>
+<div class="by"><span>Pi 1.10.0 · 使用 SessionManager 重开验证</span><a href="../#compact">试用压缩样例 →</a></div>
+<section id="read">
+<h2>同一份文件，两种读法</h2>
+<p>这份样本只有四行。第 4 行的父记录和压缩保留起点都指向第 3 行。第 2 行的消息仍能沿父节点找到。</p>
+<div class="pair">
+<div class="case">
+<h3>这条分支上有什么？</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>会话头</em></div>
+<div class="side"><b>2</b>base<em>保留起点之前</em></div>
+<div><b>3</b>A1<em>保留起点</em></div>
+<div><b>4</b>summary<em>压缩记录</em></div>
+</div>
+<p>Pi 的 <code>getBranch()</code> 返回第 <strong>2、3、4</strong> 行对应的条目。文件头单独存放。</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/compact.jsonl">查看 JSONL →</a>
+</div>
+<div class="case">
+<h3>重建上下文时用到什么？</h3>
+<div class="rows">
+<div><b>4</b>summary<em>先放摘要</em></div>
+<div><b>3</b>A1<em>再放保留的消息</em></div>
+</div>
+<p>Pi 的 <code>buildContextEntries()</code> 依次返回第 <strong>4、3</strong> 行。重建后的消息是摘要和 A1，原来的 base 不再作为一条独立消息出现。</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">对照重开结果 →</a>
+</div>
+</div>
+<p class="notice">屏幕显示顺序也可能和上下文顺序不同。Pi 1.10.0 的<a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/modes/interactive/interactive-mode.ts#L3967-L3988">交互界面</a>在压缩后先重绘保留条目，再显示摘要。上下文列表则把摘要放在前面。</p>
+</section>
+<section id="diagnose">
+<h2>怎么找到之前的聊天记录？</h2>
+<ol>
+<li>会话已打开时，先用 <code>/session</code> 核对文件。停止所有实例写入。重开前复制 JSONL。未自定义目录时，可在 <code>~/.pi/agent/sessions/</code> 下寻找。</li>
+<li>在<a href="../#compact">本地检查器</a>选择副本，或在仓库目录运行 <code>node check.cjs ./copy.jsonl</code>。若结构有异常，先对照备份。</li>
+<li>在本地文本查看器中按下列行号核对副本。文件结构完整时，可用 <code>/tree</code> 查看早期回复。选择某条记录可能改变接下来续写的位置。</li>
+</ol>
+<dl class="outcomes">
+<div><dt><code>offPathLines</code></dt><dd>这些对话不在末条记录所在路径上。分支和压缩可以同时存在。请先核对<a href="../#empty-branch">打开的是哪一支</a>。</dd></div>
+<div><dt><code>compactionLine</code><br><code>retention.firstKeptLine</code></dt><dd>这两个字段分别定位当前路径最近的摘要和保留起点。Pi 用 <code>firstKeptEntryId</code> 存记录编号，检查器将它换算为行号。若该字段指向摘要自身，更早的原始条目就不在本次保留范围内。</dd></div>
+<div><dt><code>retention.chatLines</code><br><code>retention.toolResultLines</code></dt><dd>这些原始记录都在分支上，但早于保留起点。每组最多列出最后 12 个行号。<a href="../#tool-compact">工具样例</a>从第 5 行起保留，第 4 行已写入的结果就落在范围外。</dd></div>
+<div><dt><code>retention.summaryBlank</code></dt><dd>为真表示最近的摘要为空或只有空白字符，请核对备份。为假只说明有内容，无法评估摘要质量。如果关键决定被省略，先核对原文，再把必要信息补充给模型。</dd></div>
+</dl>
+<p>若 <code>retention</code> 为 null，当前路径没有压缩记录，或文件存在结构异常。上下文编辑仍可能隐藏或替换消息。仅凭文件无法确认服务商最终收到的内容。</p>
+<div class="actions"><a class="primary" href="../#compact">试用四行样本 →</a><a href="../missing-tool-result/">工具结果也不见了？</a></div>
+</section>
+<section id="sources">
+<h2>这个例子验证了什么</h2>
+<p><a href="https://github.com/earendil-works/pi/issues/12120">Pi #12120</a> 报告滚动到顶部也看不到早期对话，<a href="https://github.com/earendil-works/pi/issues/12565">#12565</a> 提出保留显示的功能请求。我们的<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">离线实验</a>使用合成摘要，验证了磁盘分支和重建上下文的差别，未复现特定终端，也未评估真实模型的摘要效果。</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/sessions.md#L53-L62">Pi 会话指南</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">保留范围源码</a> · <a href="https://github.com/earendil-works/pi/issues/12422">空摘要报告 #12422</a></p>
+</section>
+</article>
+</main>
+<footer><a href="../">← 排查 Pi 聊天记录丢失</a><span>Pi Resume Check · 独立项目</span></footer>
+</body>
+</html>

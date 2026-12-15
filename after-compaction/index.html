@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pi chat history missing after compaction | Pi Resume Check</title>
+<meta name="description" content="After “Compacted from … tokens”, Pi may still have older chat history on disk. Find the retained range, check the summary and distinguish a missing branch.">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/after-compaction/">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Pi chat history missing after compaction | Pi Resume Check">
+<meta property="og:description" content="After “Compacted from … tokens”, Pi may still have older chat history on disk. Find the retained range, check the summary and distinguish a missing branch.">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/after-compaction/">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/compact-en.png">
+<meta property="og:image:alt" content="Two chat rows remain on disk, with one before the compaction boundary.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f34;--sub:#445f63;--green:#00675e;--muted:#e5f0e8;--rust:#923e18;--line:#cedcd6;--mono:Consolas,"Liberation Mono",monospace}
+body{background:#f5f7f3;color:var(--ink);margin:0;font:16px/1.73 "Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:3px}a:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+header,footer,main{width:min(900px,100% - 44px);margin-inline:auto}
+header,nav,footer,.actions,.by{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header>a{font-size:18px;color:var(--ink);font-weight:700;text-decoration:none;letter-spacing:-.4px}
+nav,footer,.by,.sources,.actions{font-size:14px}
+main{margin-top:36px}footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--sub)}
+.kicker{color:var(--green);font:600 13px/1.6 var(--mono);letter-spacing:1px}
+h1,h2,h3{line-height:1.24;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,4.2vw,46px);letter-spacing:-1.45px;margin:12px 0 15px}
+h1 span{color:var(--green)}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.55px;margin-bottom:13px}
+h3{font-size:18px}
+p{margin:8px 0 14px}p,li{max-width:82ch;overflow-wrap:anywhere}
+.lead{font-size:18px;line-height:1.6}.by,.sources{color:var(--sub)}
+section{margin-block:36px;scroll-margin-top:16px}
+code,pre{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+code{border-radius:4px;background:#e5ede8;padding:2px 4px}
+pre{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:white;white-space:pre-wrap}
+pre code{background:none;padding:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.case{background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden;padding:20px}
+.case p{font-size:15px;margin:10px 0;color:var(--sub)}
+.case>a{font-size:14px;font-weight:600}
+.rows{font:14px/1.6 var(--mono);margin:16px 0 10px;display:grid;gap:5px}
+.rows div{display:grid;align-items:center;grid-template-columns:30px auto 1fr;gap:8px;background:#ebf3ed;padding:6px 9px;border-radius:5px}
+.rows b{color:var(--green);font-weight:500;border-right:1px solid var(--line)}
+.rows em{font:13px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;color:var(--sub)}
+.rows .side{background:#fcf0dd;color:var(--rust)}
+.rows .side b,.rows .side em{color:var(--rust)}
+.rows .plain{background:#f3f6f4}
+.notice{font-size:15px;border-left:3px solid var(--green);padding:1px 0 1px 16px;margin:21px 0}
+.actions{justify-content:flex-start;margin:20px 0}
+.primary{background:var(--green);color:white;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary:hover{background:#064f48}
+.outcomes{margin:0}.outcomes>div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:34% auto;gap:16px}
+dt{font-weight:600}dd{margin:0;color:var(--sub)}dt code{display:inline-block;font-size:13px;font-weight:400;margin-top:5px}
+li{margin:7px 0}ul,ol{padding-left:21px}
+@media(max-width:760px){header,footer,main{width:calc(100% - 34px)}.pair,.outcomes>div{grid-template-columns:1fr}.outcomes>div{gap:6px}header{gap:10px}main{margin-top:24px}.lead{font-size:17px}.case{padding:15px}.actions{gap:14px}nav{gap:11px}section{margin-block:28px}.by{gap:5px}}
+@media(max-width:370px){.rows div{grid-template-columns:20px auto 1fr;font-size:13px;gap:5px}.rows em{font-size:12px}header>a{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a href="../">← Pi Resume Check</a><nav><a href="https://nickfast2025.github.io/pi-resume-check/zh/after-compaction/" hreflang="zh-Hans">中文</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<article>
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; COMPACTION</div>
+<h1>Did Pi delete my old messages <span>after compaction</span>?</h1>
+<p class="lead">Normal Pi compaction leaves earlier entries in the session file. It adds a summary and keeps a range of recent entries. After “Compacted from … tokens”, the terminal may show only that smaller set. Back up the JSONL file before reopening it.</p>
+<div class="by"><span>Pi 1.10.0 · Reopened with SessionManager</span><a href="../#compact">Open a compacted sample →</a></div>
+<section id="read">
+<h2>One file, two ways to read it</h2>
+<p>Here is a complete four-line example. Line 4 points to line 3 as its parent and as the first entry to keep. The original message on line 2 remains an ancestor.</p>
+<div class="pair">
+<div class="case">
+<h3>What is on the branch?</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>file header</em></div>
+<div class="side"><b>2</b>base<em>before boundary</em></div>
+<div><b>3</b>A1<em>first kept entry</em></div>
+<div><b>4</b>summary<em>compaction</em></div>
+</div>
+<p>Pi’s <code>getBranch()</code> returns entries for lines <strong>2, 3 and 4</strong>. The file header is separate.</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/compact.jsonl">View the JSONL →</a>
+</div>
+<div class="case">
+<h3>What enters the rebuilt context?</h3>
+<div class="rows">
+<div><b>4</b>summary<em>summary first</em></div>
+<div><b>3</b>A1<em>retained message</em></div>
+</div>
+<p>Pi’s <code>buildContextEntries()</code> returns lines <strong>4 and 3</strong>, in that order. The resulting messages contain the summary and A1. The original “base” message no longer appears as a separate turn.</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">Compare recorded outputs →</a>
+</div>
+</div>
+<p class="notice">A terminal view and the model context can also differ. In Pi 1.10.0, the <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/modes/interactive/interactive-mode.ts#L3967-L3988">interactive compaction handler</a> redraws the kept entries and displays the summary afterwards. The context list puts the summary first.</p>
+</section>
+<section id="diagnose">
+<h2>Where do I find my old messages?</h2>
+<ol>
+<li>If the session is open, use <code>/session</code> to confirm its file. Stop writes from other instances. Copy the JSONL before reopening it. Look under <code>~/.pi/agent/sessions/</code> unless you set a custom folder.</li>
+<li>Select the copy in the <a href="../#compact">local checker</a>, or run <code>node check.cjs ./copy.jsonl</code> from the repository. If the structure is damaged, compare a backup first.</li>
+<li>Compare the line numbers below with the copy in a local text viewer. For a healthy file, use <code>/tree</code> to inspect earlier replies. Selecting an entry can change where the conversation continues.</li>
+</ol>
+<dl class="outcomes">
+<div><dt><code>offPathLines</code></dt><dd>These chat messages are on another path. A different branch and compaction can occur together. Check <a href="../#empty-branch">which branch opened</a> first.</dd></div>
+<div><dt><code>compactionLine</code><br><code>retention.firstKeptLine</code></dt><dd>Locate the latest summary on this path and the start of its retained range. Pi stores an entry ID in <code>firstKeptEntryId</code>. The checker translates it into a line number. If the summary points to itself, no earlier rows are kept verbatim.</dd></div>
+<div><dt><code>retention.chatLines</code><br><code>retention.toolResultLines</code></dt><dd>These original rows are on the path, before the retained range. Lists show the last 12 lines in each group. The <a href="../#tool-compact">tool sample</a> keeps from line 5, leaving the saved result on line 4 outside that range.</dd></div>
+<div><dt><code>retention.summaryBlank</code></dt><dd>True means the latest summary is empty or whitespace. Compare with a backup. False says nothing about summary quality. If the summary omits a decision, verify it against the original and restate it before continuing.</dd></div>
+</dl>
+<p>A null <code>retention</code> means there is no compaction on the inspected path or the structure is damaged. Context edits can still hide or replace entries. A file alone cannot establish the final input sent to a provider.</p>
+<div class="actions"><a class="primary" href="../#compact">Try the four-line example →</a><a href="../missing-tool-result/">Missing a tool result?</a></div>
+</section>
+<section id="sources">
+<h2>What this example verifies</h2>
+<p><a href="https://github.com/earendil-works/pi/issues/12120">Pi #12120</a> reports older turns disappearing from scrollback. <a href="https://github.com/earendil-works/pi/issues/12565">#12565</a> requests an option to keep them visible. Our <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">offline experiment</a> verifies the stored branch and rebuilt context using a synthetic summary. It does not reproduce a particular terminal or evaluate a live summarizer.</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/sessions.md#L53-L62">Pi session guide</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">Retained range</a> · <a href="https://github.com/earendil-works/pi/issues/12422">Empty summary report #12422</a></p>
+</section>
+</article>
+</main>
+<footer><a href="../">← Check missing Pi chat history</a><span>Pi Resume Check · Independent project</span></footer>
+</body>
+</html>

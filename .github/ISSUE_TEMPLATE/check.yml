@@ -10,7 +10,7 @@ body:
     id: version
     attributes:
       label: Pi and checker versions / 版本
-      placeholder: "Pi 1.10.0, Pi Resume Check v0.1.0"
+      placeholder: "Pi 1.10.0, Pi Resume Check v0.2.0"
   - type: dropdown
     id: mode
     attributes:

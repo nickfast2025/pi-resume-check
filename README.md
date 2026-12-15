@@ -1,10 +1,19 @@
 # Pi Resume Check
 
-[简体中文](README.zh-CN.md) · [Try the browser demo](https://nickfast2025.github.io/pi-resume-check/) · [Download the offline HTML](https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html)
+[中文指南](README.zh-CN.md) · [Try the browser demo](https://nickfast2025.github.io/pi-resume-check/) · [Download offline HTML](https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html) · [Codex skill](#ask-codex-to-check-a-pi-file)
 
-**Pi Coding Agent session history missing after `pi --resume`?** If an old conversation opens on an empty branch or shows only the last few messages, the rest may still be in the same JSONL file. Pi Resume Check traces parent links and flags malformed lines, missing parents and compaction records.
+**Pi Coding Agent session history missing after `pi --resume`?** If the conversation opens on an empty branch or a tool result disappears after an interruption, the data may still be in your JSONL file. Pi Resume Check traces the last branch, compares tool calls with saved results and flags broken links and compaction boundaries.
 
-Try four built-in examples without a file of your own. The free checker runs locally in your browser or with Node.js. It never uploads the transcript, prints message text or rewrites the file.
+The checker is free. Try eight examples or inspect a copy locally in a browser or with Node.js. No uploads, file edits, API key or package installation. Reports omit message text, paths, arguments and IDs.
+
+[Pi 重启后聊天记录不见了？](https://nickfast2025.github.io/pi-resume-check/zh/#empty-branch) · [中断后工具结果丢失，怎么查另一条分支？](https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/)
+
+| What happened? | Check first |
+| --- | --- |
+| [Only the last few messages appear after restart](https://nickfast2025.github.io/pi-resume-check/#split) | Check the session file with `/session`. Compare `offPathLines` with earlier replies in `/tree`. |
+| [I saw a tool finish, then got “No result provided”](https://nickfast2025.github.io/pi-resume-check/missing-tool-result/) | A result can be saved on another branch or lack a matching row. Verify external state before retrying. |
+| [The message is in the JSONL but missing from context](https://nickfast2025.github.io/pi-resume-check/after-compaction/) | Compare its line with `retention.firstKeptLine` after compaction. |
+| [Disk full, ENOSPC or orphan parentId](https://nickfast2025.github.io/pi-resume-check/#broken-parent) | Preserve the original. Compare malformed lines and missing parents with a backup before navigating. |
 
 [![Pi Resume Check shows two messages outside the current branch in a four-message example](evidence/demo-en.png)](https://nickfast2025.github.io/pi-resume-check/)
 
@@ -14,14 +23,29 @@ Try four built-in examples without a file of your own. The free checker runs loc
 2. Open the [inspector](https://nickfast2025.github.io/pi-resume-check/) or the downloaded HTML and select **the copy**. Check for damaged records before trying to navigate the history.
 3. If the links are intact, use `pi --resume` to choose the right file and `/tree` to move between branches inside it. Select an assistant response to continue from that point. Selecting a user message puts it back in the editor. See [Pi’s session guide](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/sessions.md).
 
+## Why does Pi say “No result provided” after resume?
+
+The same message can come from two different files. In [case A](evidence/tool-branch.jsonl), line 4 holds a `toolResult`, but line 5 points back to line 3. In [case B](evidence/tool-missing.jsonl), there is no matching result row anywhere. Pi 1.10.0 reopened both with identical messages. Its offline [message transform](https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/ai/src/api/transform-messages.ts#L179-L254) emitted the same synthetic error for both. [Compare the four examples](https://nickfast2025.github.io/pi-resume-check/missing-tool-result/#comparison).
+
+| Field | What a positive count means |
+| --- | --- |
+| [`toolCalls.offPathOnly`](https://nickfast2025.github.io/pi-resume-check/#tool-branch) | The call is on the last path. Its result is on another branch. Look at `toolResults.offPathLines`. |
+| [`toolCalls.unmatched`](https://nickfast2025.github.io/pi-resume-check/#tool-missing) | No saved result shares the call ID. Check the backup and the service’s own records. |
+| [`toolCalls.matched`](https://nickfast2025.github.io/pi-resume-check/#tool-kept) | A matching row is on this path before compaction is applied. Even failed or cancelled tools can have result rows. |
+| [`retention.toolResultsBefore`](https://nickfast2025.github.io/pi-resume-check/#tool-compact) | Some on-path results precede the latest retained range. They can also count as matched. |
+
+Matching considers top-level `toolCall` blocks in assistant messages on the last path. A result must be a descendant with the same `toolCallId`. Blank call IDs, duplicate IDs or unrelated paths can make a match `ambiguous`. Results with unusable IDs count separately as `toolResults.unkeyed`. Neither a match nor a missing row establishes whether the action ran. **Check the external service before repeating an action.**
+
+This question came from [AI Agent Recovery Bulletin Q001](https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/001/index.en.html#Q001). Compare the reports in [Pi #7053](https://github.com/earendil-works/pi/issues/7053) and [Pi #12463](https://github.com/earendil-works/pi/issues/12463). The examples isolate file structure without running a tool or reproducing the original interruptions.
+
 ## Read the result
 
 | Status | Next step |
 | --- | --- |
-| `branch` | Check the lines in `offPathLines` on your copy. Look for the corresponding turns in `/tree`. Intentional branching and two instances writing from an old position can look alike. |
-| `damaged` | Compare the reported lines with a backup. A truncated JSON line can leave an orphan `parentId`. Treat the counts as partial and preserve the original. |
-| `compacted` | Check the summary and the retained turns. The original messages may still be on disk. |
-| `linear` or `empty` | All readable chat turns are on the final path, or only a header was found. Check the working directory and other session files. |
+| `branch` | Check `offPathLines` for chat and `toolResults.offPathLines` for tool results. Either can be off path. Intentional branching and two writers can look alike. |
+| `damaged` | Compare the lines with a backup. A truncated JSON line can leave an orphan `parentId`. Counts are partial. The checker sets `toolCalls` and `retention` to `null`. |
+| `compacted` | Check the summary and retained turns. An empty or whitespace summary sets `retention.summaryBlank`. Earlier chat rows are listed in `retention.chatLines`. |
+| `linear` or `empty` | No off-path chat or result rows and no on-path compaction, or only a header. A linear file may still have unmatched tool calls. Check the selected file and working directory. |
 
 In the [split example](evidence/split.jsonl), two writers start at the same entry. The second writer appends B1 after A1 and A2 have already been saved.
 
@@ -38,10 +62,11 @@ From a checkout of this repository, run the example first, then substitute the p
 
 ```sh
 node check.cjs evidence/split.jsonl
+node check.cjs evidence/tool-branch.jsonl
 node check.cjs ./copy.jsonl
 ```
 
-The CLI writes JSON. Exit code `0` means the structural checks passed, `1` means structural problems were found, and `2` means the file could not be checked.
+The CLI writes JSON. Exit code `0` means the structural checks passed, including files with unmatched calls. Code `1` means structural problems were found, and `2` means the file could not be checked. Line lists show up to 12 recent physical lines per group. Structural problems show the first 12.
 
 ## Ask Codex to check a Pi file
 
@@ -61,7 +86,7 @@ $pi-resume-check Check only ./copy.jsonl using the local checker. Explain the JS
 
 Supports one UTF-8 [Pi v3 JSONL file](https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/session-format.md) up to 32 MiB and 100,000 entries. `total` counts readable user and assistant messages across the file. `current` counts those reachable from the final entry before compaction is applied. Model input can differ. The checker cannot detect unsaved turns or repair damaged history.
 
-Run `node --test test.cjs` to verify the checker. [Five synthetic fixtures](evidence/results.json) were tested with Pi 1.10.0 and Node.js 24.19.0, including a controlled sequence of writes by two SessionManager instances in one process. The [capture script](evidence/capture.mjs) records the actual branch and restored context.
+Run `node --test test.cjs` to verify the checker. [Nine synthetic fixtures](evidence/results.json) were tested with Pi 1.10.0 and Node.js 24.19.0, including a controlled sequence of writes by two SessionManager instances in one process. The [capture script](evidence/capture.mjs) records the actual branch, restored context and selected offline transform outputs. This independent checker does not simulate context edits or the final provider request.
 
 To rebuild both offline pages and refresh the bundled skill script, run `python build.py` with Python 3.11+. The HTML and CLI share the same checker.
 

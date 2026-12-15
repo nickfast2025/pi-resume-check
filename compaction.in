@@ -1,0 +1,57 @@
+[[Pi chat history missing after compaction | Pi Resume Check||Pi 压缩后旧消息不见了？查看 JSONL 历史和摘要 | Pi Resume Check]]
+[[After “Compacted from … tokens”, Pi may still have older chat history on disk. Find the retained range, check the summary and distinguish a missing branch.||Pi Coding Agent 压缩后滚动到顶部也找不到早期聊天？对照 JSONL 原文、分支和 firstKeptEntryId，查清压缩保留了哪些消息、摘要是否为空。]]
+compact
+[[Two chat rows remain on disk, with one before the compaction boundary.||两条对话仍在文件里，其中一条早于压缩保留起点。]]
+
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; [[COMPACTION||上下文压缩]]</div>
+<h1>[[Did Pi delete my old messages <span>after compaction</span>?||Pi <span>压缩上下文</span>之后，旧消息被删了吗？]]</h1>
+<p class="lead">[[Normal Pi compaction leaves earlier entries in the session file. It adds a summary and keeps a range of recent entries. After “Compacted from … tokens”, the terminal may show only that smaller set. Back up the JSONL file before reopening it.||正常压缩会在会话文件中追加摘要，并保留一段较新的消息。较早的原文仍在文件中。看到 “Compacted from … tokens” 后，即使滚动到顶部也可能只看到近期对话。重开会话前先备份 JSONL。]]</p>
+<div class="by"><span>[[Pi 1.10.0 · Reopened with SessionManager||Pi 1.10.0 · 使用 SessionManager 重开验证]]</span><a href="../#compact">[[Open a compacted sample →||试用压缩样例 →]]</a></div>
+<section id="read">
+<h2>[[One file, two ways to read it||同一份文件，两种读法]]</h2>
+<p>[[Here is a complete four-line example. Line 4 points to line 3 as its parent and as the first entry to keep. The original message on line 2 remains an ancestor.||这份样本只有四行。第 4 行的父记录和压缩保留起点都指向第 3 行。第 2 行的消息仍能沿父节点找到。]]</p>
+<div class="pair">
+<div class="case">
+<h3>[[What is on the branch?||这条分支上有什么？]]</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>[[file header||会话头]]</em></div>
+<div class="side"><b>2</b>base<em>[[before boundary||保留起点之前]]</em></div>
+<div><b>3</b>A1<em>[[first kept entry||保留起点]]</em></div>
+<div><b>4</b>summary<em>[[compaction||压缩记录]]</em></div>
+</div>
+<p>[[Pi’s <code>getBranch()</code> returns entries for lines <strong>2, 3 and 4</strong>. The file header is separate.||Pi 的 <code>getBranch()</code> 返回第 <strong>2、3、4</strong> 行对应的条目。文件头单独存放。]]</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/compact.jsonl">[[View the JSONL →||查看 JSONL →]]</a>
+</div>
+<div class="case">
+<h3>[[What enters the rebuilt context?||重建上下文时用到什么？]]</h3>
+<div class="rows">
+<div><b>4</b>summary<em>[[summary first||先放摘要]]</em></div>
+<div><b>3</b>A1<em>[[retained message||再放保留的消息]]</em></div>
+</div>
+<p>[[Pi’s <code>buildContextEntries()</code> returns lines <strong>4 and 3</strong>, in that order. The resulting messages contain the summary and A1. The original “base” message no longer appears as a separate turn.||Pi 的 <code>buildContextEntries()</code> 依次返回第 <strong>4、3</strong> 行。重建后的消息是摘要和 A1，原来的 base 不再作为一条独立消息出现。]]</p>
+<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">[[Compare recorded outputs →||对照重开结果 →]]</a>
+</div>
+</div>
+<p class="notice">[[A terminal view and the model context can also differ. In Pi 1.10.0, the <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/modes/interactive/interactive-mode.ts#L3967-L3988">interactive compaction handler</a> redraws the kept entries and displays the summary afterwards. The context list puts the summary first.||屏幕显示顺序也可能和上下文顺序不同。Pi 1.10.0 的<a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/modes/interactive/interactive-mode.ts#L3967-L3988">交互界面</a>在压缩后先重绘保留条目，再显示摘要。上下文列表则把摘要放在前面。]]</p>
+</section>
+<section id="diagnose">
+<h2>[[Where do I find my old messages?||怎么找到之前的聊天记录？]]</h2>
+<ol>
+<li>[[If the session is open, use <code>/session</code> to confirm its file. Stop writes from other instances. Copy the JSONL before reopening it. Look under <code>~/.pi/agent/sessions/</code> unless you set a custom folder.||会话已打开时，先用 <code>/session</code> 核对文件。停止所有实例写入。重开前复制 JSONL。未自定义目录时，可在 <code>~/.pi/agent/sessions/</code> 下寻找。]]</li>
+<li>[[Select the copy in the <a href="../#compact">local checker</a>, or run <code>node check.cjs ./copy.jsonl</code> from the repository. If the structure is damaged, compare a backup first.||在<a href="../#compact">本地检查器</a>选择副本，或在仓库目录运行 <code>node check.cjs ./copy.jsonl</code>。若结构有异常，先对照备份。]]</li>
+<li>[[Compare the line numbers below with the copy in a local text viewer. For a healthy file, use <code>/tree</code> to inspect earlier replies. Selecting an entry can change where the conversation continues.||在本地文本查看器中按下列行号核对副本。文件结构完整时，可用 <code>/tree</code> 查看早期回复。选择某条记录可能改变接下来续写的位置。]]</li>
+</ol>
+<dl class="outcomes">
+<div><dt><code>offPathLines</code></dt><dd>[[These chat messages are on another path. A different branch and compaction can occur together. Check <a href="../#empty-branch">which branch opened</a> first.||这些对话不在末条记录所在路径上。分支和压缩可以同时存在。请先核对<a href="../#empty-branch">打开的是哪一支</a>。]]</dd></div>
+<div><dt><code>compactionLine</code><br><code>retention.firstKeptLine</code></dt><dd>[[Locate the latest summary on this path and the start of its retained range. Pi stores an entry ID in <code>firstKeptEntryId</code>. The checker translates it into a line number. If the summary points to itself, no earlier rows are kept verbatim.||这两个字段分别定位当前路径最近的摘要和保留起点。Pi 用 <code>firstKeptEntryId</code> 存记录编号，检查器将它换算为行号。若该字段指向摘要自身，更早的原始条目就不在本次保留范围内。]]</dd></div>
+<div><dt><code>retention.chatLines</code><br><code>retention.toolResultLines</code></dt><dd>[[These original rows are on the path, before the retained range. Lists show the last 12 lines in each group. The <a href="../#tool-compact">tool sample</a> keeps from line 5, leaving the saved result on line 4 outside that range.||这些原始记录都在分支上，但早于保留起点。每组最多列出最后 12 个行号。<a href="../#tool-compact">工具样例</a>从第 5 行起保留，第 4 行已写入的结果就落在范围外。]]</dd></div>
+<div><dt><code>retention.summaryBlank</code></dt><dd>[[True means the latest summary is empty or whitespace. Compare with a backup. False says nothing about summary quality. If the summary omits a decision, verify it against the original and restate it before continuing.||为真表示最近的摘要为空或只有空白字符，请核对备份。为假只说明有内容，无法评估摘要质量。如果关键决定被省略，先核对原文，再把必要信息补充给模型。]]</dd></div>
+</dl>
+<p>[[A null <code>retention</code> means there is no compaction on the inspected path or the structure is damaged. Context edits can still hide or replace entries. A file alone cannot establish the final input sent to a provider.||若 <code>retention</code> 为 null，当前路径没有压缩记录，或文件存在结构异常。上下文编辑仍可能隐藏或替换消息。仅凭文件无法确认服务商最终收到的内容。]]</p>
+<div class="actions"><a class="primary" href="../#compact">[[Try the four-line example →||试用四行样本 →]]</a><a href="../missing-tool-result/">[[Missing a tool result?||工具结果也不见了？]]</a></div>
+</section>
+<section id="sources">
+<h2>[[What this example verifies||这个例子验证了什么]]</h2>
+<p>[[<a href="https://github.com/earendil-works/pi/issues/12120">Pi #12120</a> reports older turns disappearing from scrollback. <a href="https://github.com/earendil-works/pi/issues/12565">#12565</a> requests an option to keep them visible. Our <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">offline experiment</a> verifies the stored branch and rebuilt context using a synthetic summary. It does not reproduce a particular terminal or evaluate a live summarizer.||<a href="https://github.com/earendil-works/pi/issues/12120">Pi #12120</a> 报告滚动到顶部也看不到早期对话，<a href="https://github.com/earendil-works/pi/issues/12565">#12565</a> 提出保留显示的功能请求。我们的<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">离线实验</a>使用合成摘要，验证了磁盘分支和重建上下文的差别，未复现特定终端，也未评估真实模型的摘要效果。]]</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/sessions.md#L53-L62">[[Pi session guide||Pi 会话指南]]</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">[[Retained range||保留范围源码]]</a> · <a href="https://github.com/earendil-works/pi/issues/12422">[[Empty summary report||空摘要报告]] #12422</a></p>
+</section>

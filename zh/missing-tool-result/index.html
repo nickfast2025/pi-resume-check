@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pi 恢复会话后提示 No result provided，工具结果还在吗？</title>
+<meta name="description" content="Pi Coding Agent 中断后工具结果不见了？两份会话都产生 No result provided，只有一份保存了结果。对照四个 JSONL 样本，分清分支、未匹配和压缩。">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:title" content="Pi 恢复会话后提示 No result provided，工具结果还在吗？">
+<meta property="og:description" content="Pi Coding Agent 中断后工具结果不见了？两份会话都产生 No result provided，只有一份保存了结果。对照四个 JSONL 样本，分清分支、未匹配和压缩。">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/tool-zh.png">
+<meta property="og:image:alt" content="第 3 行的调用有结果，第 4 行的结果在当前路径外。">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f34;--sub:#445f63;--green:#00675e;--muted:#e5f0e8;--rust:#923e18;--line:#cedcd6;--mono:Consolas,"Liberation Mono",monospace}
+body{background:#f5f7f3;color:var(--ink);margin:0;font:16px/1.73 "Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:3px}a:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+header,footer,main{width:min(900px,100% - 44px);margin-inline:auto}
+header,nav,footer,.actions,.by{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header>a{font-size:18px;color:var(--ink);font-weight:700;text-decoration:none;letter-spacing:-.4px}
+nav,footer,.by,.sources,.actions{font-size:14px}
+main{margin-top:36px}footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--sub)}
+.kicker{color:var(--green);font:600 13px/1.6 var(--mono);letter-spacing:1px}
+h1,h2,h3{line-height:1.24;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,4.2vw,46px);letter-spacing:-1.45px;margin:12px 0 15px}
+h1 span{color:var(--green)}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.55px;margin-bottom:13px}
+h3{font-size:18px}
+p{margin:8px 0 14px}p,li{max-width:82ch;overflow-wrap:anywhere}
+.lead{font-size:18px;line-height:1.6}.by,.sources{color:var(--sub)}
+section{margin-block:36px;scroll-margin-top:16px}
+code,pre{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+code{border-radius:4px;background:#e5ede8;padding:2px 4px}
+pre{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:white;white-space:pre-wrap}
+pre code{background:none;padding:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.case{background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden;padding:20px}
+.case p{font-size:15px;margin:10px 0;color:var(--sub)}
+.case>a{font-size:14px;font-weight:600}
+.rows{font:14px/1.6 var(--mono);margin:16px 0 10px;display:grid;gap:5px}
+.rows div{display:grid;align-items:center;grid-template-columns:30px auto 1fr;gap:8px;background:#ebf3ed;padding:6px 9px;border-radius:5px}
+.rows b{color:var(--green);font-weight:500;border-right:1px solid var(--line)}
+.rows em{font:13px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;color:var(--sub)}
+.rows .side{background:#fcf0dd;color:var(--rust)}
+.rows .side b,.rows .side em{color:var(--rust)}
+.rows .plain{background:#f3f6f4}
+.notice{font-size:15px;border-left:3px solid var(--green);padding:1px 0 1px 16px;margin:21px 0}
+.actions{justify-content:flex-start;margin:20px 0}
+.primary{background:var(--green);color:white;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary:hover{background:#064f48}
+.outcomes{margin:0}.outcomes>div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:34% auto;gap:16px}
+dt{font-weight:600}dd{margin:0;color:var(--sub)}dt code{display:inline-block;font-size:13px;font-weight:400;margin-top:5px}
+li{margin:7px 0}ul,ol{padding-left:21px}
+@media(max-width:760px){header,footer,main{width:calc(100% - 34px)}.pair,.outcomes>div{grid-template-columns:1fr}.outcomes>div{gap:6px}header{gap:10px}main{margin-top:24px}.lead{font-size:17px}.case{padding:15px}.actions{gap:14px}nav{gap:11px}section{margin-block:28px}.by{gap:5px}}
+@media(max-width:370px){.rows div{grid-template-columns:20px auto 1fr;font-size:13px;gap:5px}.rows em{font-size:12px}header>a{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a href="../">← Pi Resume Check</a><nav><a href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/" hreflang="en">English</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<article>
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; 会话恢复</div>
+<h1>Pi 恢复会话后提示 <span>“No result provided”</span>，工具结果还在吗？</h1>
+<p class="lead">结果可能还在 JSONL 文件里。结果保存在另一条分支和文件里没有匹配结果，这两种情况都能产生同一句提示。先查会话副本，重试前再核实操作是否已经执行。</p>
+<div class="by"><span>使用 Pi 1.10.0 验证 · 合成会话</span><a href="#check">检查自己的副本 ↓</a></div>
+<section id="comparison">
+<h2>同一句提示，两份不同的文件</h2>
+<p>两个样本从同一个问题、同一次工具调用开始。下方行号包含文件头。从末条记录沿父节点向前回溯，就能看到区别。</p>
+<div class="pair">
+<div class="case">
+<h3>A · 结果保存在另一条分支</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>会话头</em></div>
+<div><b>2</b>user<em>起点</em></div>
+<div><b>3</b>toolCall<em>父行 2</em></div>
+<div class="side"><b>4</b>toolResult<em>父行 3 · 路径外</em></div>
+<div><b>5</b>user<em>父行 3</em></div>
+</div>
+<p>第 5 行指向第 3 行。路径 <strong>5 → 3 → 2</strong> 跳过了第 4 行，结果仍在文件里。</p>
+<a href="../#tool-branch">试用样本 A →</a>
+</div>
+<div class="case">
+<h3>B · 文件里没有匹配的结果</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>会话头</em></div>
+<div><b>2</b>user<em>起点</em></div>
+<div><b>3</b>toolCall<em>父行 2</em></div>
+<div><b>4</b>user<em>父行 3</em></div>
+</div>
+<p>路径是 <strong>4 → 3 → 2</strong>。文件里有调用，到末尾也没找到结果记录。仅凭文件无法判断工具是否执行。</p>
+<a href="../#tool-missing">试用样本 B →</a>
+</div>
+</div>
+<p class="notice">Pi 的 <code>SessionManager</code> 重开两份文件，返回的消息完全相同。离线运行 <code>transformMessages</code>，两次都补出同一条错误 <code>No result provided</code>。两份原始文件里都没有这句话。</p>
+<p class="sources"><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-branch.jsonl">文件 A</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-missing.jsonl">文件 B</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">实测结果</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/ai/src/api/transform-messages.ts#L179-L254">Pi 消息转换源码</a></p>
+</section>
+<section id="check">
+<h2>怎么查自己的 Pi 会话？</h2>
+<ol>
+<li>如果会话已经打开，用 <code>/session</code> 确认文件。停止所有实例写入，重新打开之前先备份。默认目录为 <code>~/.pi/agent/sessions/</code>。</li>
+<li>在本地检查器中选择<strong>副本</strong>，或在仓库目录运行下方命令。无需提供会话正文或工具参数。</li>
+<li>结果为 <code>damaged</code> 时，请先用异常行号对照备份。结构损坏时，检查器跳过工具匹配。其余情况参照下表。</li>
+<li>若结构检查通过，用 <code>pi --resume</code> 选择正确的会话。在 <code>/tree</code> 内清空搜索词，再检查筛选条件。Pi 1.10.0 默认用 <code>Ctrl+A</code> 切换显示全部记录，<code>Ctrl+T</code> 切换是否隐藏工具结果。 <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/keybindings.md#L170-L183">分支快捷键</a></li>
+</ol>
+<pre><code>node check.cjs ./copy.jsonl</code></pre>
+<div class="actions"><a class="primary" href="../#tool-branch">打开本地检查器 →</a><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check-zh.html">下载离线单页</a></div>
+<p class="sources">Pi v3 · UTF-8 · 最大 32 MiB、10 万条记录。不上传，不改写。</p>
+</section>
+<section id="read-results">
+<h2>重试前，先分清这四种情况</h2>
+<dl class="outcomes">
+<div><dt><a href="../#tool-branch">仅在另一条分支有结果</a><br><code>toolCalls.offPathOnly</code></dt><dd>当前路径有调用，匹配的结果在该调用的另一条后续路径上。对照 <code>toolResults.offPathLines</code> 的行号，再用 <code>/tree</code> 找前后的对话。</dd></div>
+<div><dt><a href="../#tool-missing">没有匹配结果</a><br><code>toolCalls.unmatched</code></dt><dd>这份副本中没有与调用 ID 匹配的结果。先查备份，再核对外部系统的回执或操作记录。看到界面更新，仍不能确定 Pi 已写入结果。</dd></div>
+<div><dt><a href="../#tool-compact">早于压缩保留起点</a><br><code>retention.toolResultsBefore</code></dt><dd>这个样本中第 4 行在当前路径上。第 6 行发生压缩，从第 5 行起保留。重开后 Pi 读到摘要和后续提问。可在副本中对照<a href="../after-compaction/#diagnose">保留起点</a>与结果行号。</dd></div>
+<div><dt><a href="../#tool-kept">当前路径有匹配</a><br><code>toolCalls.matched</code></dt><dd>对照样本重开后仍有结果。检查自己的文件时，还要看压缩、上下文编辑和实际执行状态。报错或取消也可能留下结果记录。</dd></div>
+</dl>
+<p>检查器依据父节点关系对照助手的 <code>toolCall.id</code> 和结果的 <code>toolResult.toolCallId</code>。匹配按压缩前的路径计算，因此后两项可能重叠。调用缺少 ID、编号重复或路径无关时，匹配可能为 <code>ambiguous</code>。没有可用 ID 的结果另计入 <code>toolResults.unkeyed</code>。</p>
+</section>
+<section id="sources">
+<h2>这个问题从哪里来？</h2>
+<p><a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/001/index.html#Q001">《AI Agent 中断与恢复问题公报》Q001</a> 关注工具完成后，中途退出还能否找到结果。<a href="https://github.com/earendil-works/pi/issues/7053">Pi #7053</a> 记录了一个工具已显示结果、另一个仍在执行的情形。<a href="https://github.com/earendil-works/pi/issues/12463">Pi #12463</a> 则记录了结果虽已保存，恢复的分支却没有它。</p>
+<p><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">复现脚本</a>用 Pi 1.10.0 合成不同的文件结构，没有执行真实工具或请求模型。样本用于验证通过文件能区分哪些情况，无法还原原帖的全部时序，也不能证明你使用的版本仍有这些问题。</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L390-L418">父节点回溯</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">压缩保留范围</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p>
+</section>
+</article>
+</main>
+<footer><a href="../">← 排查 Pi 聊天记录丢失</a><span>Pi Resume Check · 独立项目</span></footer>
+</body>
+</html>

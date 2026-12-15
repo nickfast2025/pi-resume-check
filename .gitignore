@@ -5,6 +5,10 @@
 !evidence/linear.jsonl
 !evidence/metadata.jsonl
 !evidence/split.jsonl
+!evidence/tool-branch.jsonl
+!evidence/tool-missing.jsonl
+!evidence/tool-kept.jsonl
+!evidence/tool-compact.jsonl
 .env*
 *.log
 __pycache__/

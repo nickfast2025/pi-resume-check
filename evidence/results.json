@@ -3,6 +3,8 @@
   "revision": "97979de7faac6c3bd1b60c3fcd940f05dfab31b9",
   "source": "packages/coding-agent/src/core/session-manager.ts",
   "sha256LF": "18793b5463b045bebfb6af03a5426c964911ca20490e04f6105366ef15928708",
+  "transformSource": "packages/ai/src/api/transform-messages.ts",
+  "transformSha256LF": "1afe70d8ab9ac24fcfc7ee46bf002b24f9557396ffe3c61e44d3e35c692e27f4",
   "cases": {
     "split": {
       "writerContext": [
@@ -34,6 +36,10 @@
       ],
       "leaf": "00000004",
       "branch": [
+        "00000001",
+        "00000004"
+      ],
+      "contextEntries": [
         "00000001",
         "00000004"
       ],
@@ -94,6 +100,12 @@
         "00000003",
         "00000004"
       ],
+      "contextEntries": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004"
+      ],
       "roots": [
         "00000001"
       ],
@@ -136,6 +148,9 @@
       ],
       "leaf": "00000003",
       "branch": [
+        "00000003"
+      ],
+      "contextEntries": [
         "00000003"
       ],
       "roots": [
@@ -189,6 +204,10 @@
         "00000001",
         "00000004"
       ],
+      "contextEntries": [
+        "00000001",
+        "00000004"
+      ],
       "roots": [
         "00000001"
       ],
@@ -237,6 +256,10 @@
         "00000002",
         "00000003"
       ],
+      "contextEntries": [
+        "00000003",
+        "00000002"
+      ],
       "roots": [
         "00000001"
       ],
@@ -251,6 +274,330 @@
       "context": [
         "summary",
         "A1"
+      ]
+    },
+    "tool-branch": {
+      "writerContext": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        "continue"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000002",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000004",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000004"
+      ],
+      "contextEntries": [
+        "00000001",
+        "00000002",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003"
+        ],
+        [
+          "00000001",
+          "00000002",
+          "00000004"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        "continue"
+      ],
+      "transformedResults": [
+        {
+          "content": [
+            {
+              "type": "text",
+              "text": "No result provided"
+            }
+          ],
+          "isError": true
+        }
+      ]
+    },
+    "tool-missing": {
+      "writerContext": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        "continue"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000003",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000003"
+      ],
+      "contextEntries": [
+        "00000001",
+        "00000002",
+        "00000003"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        "continue"
+      ],
+      "transformedResults": [
+        {
+          "content": [
+            {
+              "type": "text",
+              "text": "No result provided"
+            }
+          ],
+          "isError": true
+        }
+      ]
+    },
+    "tool-kept": {
+      "writerContext": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "demo result"
+          }
+        ],
+        "continue"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000003",
+          "type": "message"
+        }
+      ],
+      "leaf": "00000004",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004"
+      ],
+      "contextEntries": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003",
+          "00000004"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "base",
+        [
+          {
+            "type": "toolCall",
+            "name": "sample",
+            "arguments": {},
+            "id": "call-demo"
+          }
+        ],
+        [
+          {
+            "type": "text",
+            "text": "demo result"
+          }
+        ],
+        "continue"
+      ],
+      "transformedResults": [
+        {
+          "content": [
+            {
+              "type": "text",
+              "text": "demo result"
+            }
+          ],
+          "isError": false
+        }
+      ]
+    },
+    "tool-compact": {
+      "writerContext": [
+        "summary",
+        "continue"
+      ],
+      "malformedLines": [],
+      "entries": [
+        {
+          "id": "00000001",
+          "parentId": null,
+          "type": "message"
+        },
+        {
+          "id": "00000002",
+          "parentId": "00000001",
+          "type": "message"
+        },
+        {
+          "id": "00000003",
+          "parentId": "00000002",
+          "type": "message"
+        },
+        {
+          "id": "00000004",
+          "parentId": "00000003",
+          "type": "message"
+        },
+        {
+          "id": "00000005",
+          "parentId": "00000004",
+          "type": "compaction"
+        }
+      ],
+      "leaf": "00000005",
+      "branch": [
+        "00000001",
+        "00000002",
+        "00000003",
+        "00000004",
+        "00000005"
+      ],
+      "contextEntries": [
+        "00000005",
+        "00000004"
+      ],
+      "roots": [
+        "00000001"
+      ],
+      "leafPaths": [
+        [
+          "00000001",
+          "00000002",
+          "00000003",
+          "00000004",
+          "00000005"
+        ]
+      ],
+      "unresolvedParents": [],
+      "context": [
+        "summary",
+        "continue"
       ]
     }
   }

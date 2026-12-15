@@ -1,4 +1,4 @@
 interface:
   display_name: "Pi Resume Check"
-  short_description: "Check a Pi JSONL copy for missing chat history"
-  default_prompt: "Use $pi-resume-check to check my Pi session copy for missing messages after resume."
+  short_description: "Check a Pi session for missing history or tool results"
+  default_prompt: "Use $pi-resume-check to check my selected Pi JSONL copy for missing messages or tool results after resume. Report only counts, line numbers and next steps."

@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="[[en||zh-CN]]">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>{{title}}</title>
+<meta name="description" content="{{description}}">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]{{slug}}/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/{{slug}}/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/{{slug}}/">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/{{slug}}/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="[[en_US||zh_CN]]">
+<meta property="og:title" content="{{title}}">
+<meta property="og:description" content="{{description}}">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/[[||zh/]]{{slug}}/">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/{{image}}-[[en||zh]].png">
+<meta property="og:image:alt" content="{{alt}}">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f34;--sub:#445f63;--green:#00675e;--muted:#e5f0e8;--rust:#923e18;--line:#cedcd6;--mono:Consolas,"Liberation Mono",monospace}
+body{background:#f5f7f3;color:var(--ink);margin:0;font:16px/1.73 "Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:3px}a:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+header,footer,main{width:min(900px,100% - 44px);margin-inline:auto}
+header,nav,footer,.actions,.by{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header>a{font-size:18px;color:var(--ink);font-weight:700;text-decoration:none;letter-spacing:-.4px}
+nav,footer,.by,.sources,.actions{font-size:14px}
+main{margin-top:36px}footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--sub)}
+.kicker{color:var(--green);font:600 13px/1.6 var(--mono);letter-spacing:1px}
+h1,h2,h3{line-height:1.24;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,4.2vw,46px);letter-spacing:-1.45px;margin:12px 0 15px}
+h1 span{color:var(--green)}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.55px;margin-bottom:13px}
+h3{font-size:18px}
+p{margin:8px 0 14px}p,li{max-width:82ch;overflow-wrap:anywhere}
+.lead{font-size:18px;line-height:1.6}.by,.sources{color:var(--sub)}
+section{margin-block:36px;scroll-margin-top:16px}
+code,pre{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+code{border-radius:4px;background:#e5ede8;padding:2px 4px}
+pre{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:white;white-space:pre-wrap}
+pre code{background:none;padding:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.case{background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden;padding:20px}
+.case p{font-size:15px;margin:10px 0;color:var(--sub)}
+.case>a{font-size:14px;font-weight:600}
+.rows{font:14px/1.6 var(--mono);margin:16px 0 10px;display:grid;gap:5px}
+.rows div{display:grid;align-items:center;grid-template-columns:30px auto 1fr;gap:8px;background:#ebf3ed;padding:6px 9px;border-radius:5px}
+.rows b{color:var(--green);font-weight:500;border-right:1px solid var(--line)}
+.rows em{font:13px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;color:var(--sub)}
+.rows .side{background:#fcf0dd;color:var(--rust)}
+.rows .side b,.rows .side em{color:var(--rust)}
+.rows .plain{background:#f3f6f4}
+.notice{font-size:15px;border-left:3px solid var(--green);padding:1px 0 1px 16px;margin:21px 0}
+.actions{justify-content:flex-start;margin:20px 0}
+.primary{background:var(--green);color:white;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary:hover{background:#064f48}
+.outcomes{margin:0}.outcomes>div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:34% auto;gap:16px}
+dt{font-weight:600}dd{margin:0;color:var(--sub)}dt code{display:inline-block;font-size:13px;font-weight:400;margin-top:5px}
+li{margin:7px 0}ul,ol{padding-left:21px}
+@media(max-width:760px){header,footer,main{width:calc(100% - 34px)}.pair,.outcomes>div{grid-template-columns:1fr}.outcomes>div{gap:6px}header{gap:10px}main{margin-top:24px}.lead{font-size:17px}.case{padding:15px}.actions{gap:14px}nav{gap:11px}section{margin-block:28px}.by{gap:5px}}
+@media(max-width:370px){.rows div{grid-template-columns:20px auto 1fr;font-size:13px;gap:5px}.rows em{font-size:12px}header>a{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a href="../">← Pi Resume Check</a><nav><a href="https://nickfast2025.github.io/pi-resume-check/[[zh/||]]{{slug}}/" hreflang="[[zh-Hans||en]]">[[中文||English]]</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<article>
+{{body}}
+</article>
+</main>
+<footer><a href="../">← [[Check missing Pi chat history||排查 Pi 聊天记录丢失]]</a><span>Pi Resume Check · [[Independent project||独立项目]]</span></footer>
+</body>
+</html>

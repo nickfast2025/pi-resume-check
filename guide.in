@@ -1,0 +1,68 @@
+[[Pi “No result provided” after resume | Check the tool result||Pi 恢复会话后提示 No result provided，工具结果还在吗？]]
+[[Pi Coding Agent can produce “No result provided” with a tool result on another branch or no matching row at all. Compare four JSONL files and check before retrying.||Pi Coding Agent 中断后工具结果不见了？两份会话都产生 No result provided，只有一份保存了结果。对照四个 JSONL 样本，分清分支、未匹配和压缩。]]
+tool
+[[The call on line 3 has a result on line 4 outside the last branch.||第 3 行的调用有结果，第 4 行的结果在当前路径外。]]
+
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; [[SESSION RECOVERY||会话恢复]]</div>
+<h1>[[Pi says <span>“No result provided”</span> after resume. Was the tool result saved?||Pi 恢复会话后提示 <span>“No result provided”</span>，工具结果还在吗？]]</h1>
+<p class="lead">[[It may still be in the JSONL file. Pi can produce the same message when the result is on another branch and when there is no matching result row. First check the copy, then verify what happened before repeating an action.||结果可能还在 JSONL 文件里。结果保存在另一条分支和文件里没有匹配结果，这两种情况都能产生同一句提示。先查会话副本，重试前再核实操作是否已经执行。]]</p>
+<div class="by"><span>[[Tested with Pi 1.10.0 · Synthetic sessions||使用 Pi 1.10.0 验证 · 合成会话]]</span><a href="#check">[[Check my copy ↓||检查自己的副本 ↓]]</a></div>
+<section id="comparison">
+<h2>[[Two files, the same message||同一句提示，两份不同的文件]]</h2>
+<p>[[Both samples start with the same question and tool call. The line numbers are physical JSONL lines, including the header. Follow the parent links back from the last row.||两个样本从同一个问题、同一次工具调用开始。下方行号包含文件头。从末条记录沿父节点向前回溯，就能看到区别。]]</p>
+<div class="pair">
+<div class="case">
+<h3>[[A · Saved on another branch||A · 结果保存在另一条分支]]</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>[[header||会话头]]</em></div>
+<div><b>2</b>user<em>[[start||起点]]</em></div>
+<div><b>3</b>toolCall<em>[[parent 2||父行 2]]</em></div>
+<div class="side"><b>4</b>toolResult<em>[[parent 3 · off path||父行 3 · 路径外]]</em></div>
+<div><b>5</b>user<em>[[parent 3||父行 3]]</em></div>
+</div>
+<p>[[Line 5 points to 3. The path <strong>5 → 3 → 2</strong> skips the real result on line 4.||第 5 行指向第 3 行。路径 <strong>5 → 3 → 2</strong> 跳过了第 4 行，结果仍在文件里。]]</p>
+<a href="../#tool-branch">[[Try case A →||试用样本 A →]]</a>
+</div>
+<div class="case">
+<h3>[[B · No matching result in the file||B · 文件里没有匹配的结果]]</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>[[header||会话头]]</em></div>
+<div><b>2</b>user<em>[[start||起点]]</em></div>
+<div><b>3</b>toolCall<em>[[parent 2||父行 2]]</em></div>
+<div><b>4</b>user<em>[[parent 3||父行 3]]</em></div>
+</div>
+<p>[[The path is <strong>4 → 3 → 2</strong>. The call is present. The file ends without a result row. We can’t tell if the tool ran.||路径是 <strong>4 → 3 → 2</strong>。文件里有调用，到末尾也没找到结果记录。仅凭文件无法判断工具是否执行。]]</p>
+<a href="../#tool-missing">[[Try case B →||试用样本 B →]]</a>
+</div>
+</div>
+<p class="notice">[[Pi’s <code>SessionManager</code> reopened both files with the same messages. Its offline <code>transformMessages</code> then supplied the same synthetic error, <code>No result provided</code>, in both cases. That text was absent from both input files.||Pi 的 <code>SessionManager</code> 重开两份文件，返回的消息完全相同。离线运行 <code>transformMessages</code>，两次都补出同一条错误 <code>No result provided</code>。两份原始文件里都没有这句话。]]</p>
+<p class="sources"><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-branch.jsonl">[[File A||文件 A]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-missing.jsonl">[[File B||文件 B]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">[[Recorded outputs||实测结果]]</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/ai/src/api/transform-messages.ts#L179-L254">[[Pi message transform||Pi 消息转换源码]]</a></p>
+</section>
+<section id="check">
+<h2>[[How do I check my Pi session?||怎么查自己的 Pi 会话？]]</h2>
+<ol>
+<li>[[If Pi is already open, use <code>/session</code> to identify the file. Stop all writes. Make a backup before reopening anything. The default folder is <code>~/.pi/agent/sessions/</code>.||如果会话已经打开，用 <code>/session</code> 确认文件。停止所有实例写入，重新打开之前先备份。默认目录为 <code>~/.pi/agent/sessions/</code>。]]</li>
+<li>[[Use the free local checker on a <strong>copy</strong>, or run the command below from the repository. Keep conversation text and tool arguments private.||在本地检查器中选择<strong>副本</strong>，或在仓库目录运行下方命令。无需提供会话正文或工具参数。]]</li>
+<li>[[For <code>damaged</code>, compare the flagged lines with a backup first. The checker skips call matching if it finds structural damage. Otherwise read the results below.||结果为 <code>damaged</code> 时，请先用异常行号对照备份。结构损坏时，检查器跳过工具匹配。其余情况参照下表。]]</li>
+<li>[[If the file checks out, confirm the session with <code>pi --resume</code>. In <code>/tree</code>, clear the search field and check the filter. Pi 1.10.0 uses <code>Ctrl+A</code> to toggle all entries and <code>Ctrl+T</code> to toggle hiding tool results by default.||若结构检查通过，用 <code>pi --resume</code> 选择正确的会话。在 <code>/tree</code> 内清空搜索词，再检查筛选条件。Pi 1.10.0 默认用 <code>Ctrl+A</code> 切换显示全部记录，<code>Ctrl+T</code> 切换是否隐藏工具结果。]] <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/keybindings.md#L170-L183">[[Tree shortcuts||分支快捷键]]</a></li>
+</ol>
+<pre><code>node check.cjs ./copy.jsonl</code></pre>
+<div class="actions"><a class="primary" href="../#tool-branch">[[Open the local checker →||打开本地检查器 →]]</a><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check[[||-zh]].html">[[Download offline HTML||下载离线单页]]</a></div>
+<p class="sources">[[Pi v3 · UTF-8 · Up to 32 MiB and 100,000 entries. No uploads or edits.||Pi v3 · UTF-8 · 最大 32 MiB、10 万条记录。不上传，不改写。]]</p>
+</section>
+<section id="read-results">
+<h2>[[Four useful checks before a retry||重试前，先分清这四种情况]]</h2>
+<dl class="outcomes">
+<div><dt><a href="../#tool-branch">[[Only on another branch||仅在另一条分支有结果]]</a><br><code>toolCalls.offPathOnly</code></dt><dd>[[The call is on the last path. A matching result descends from it elsewhere in the file. Check <code>toolResults.offPathLines</code> and use <code>/tree</code> to inspect the surrounding conversation.||当前路径有调用，匹配的结果在该调用的另一条后续路径上。对照 <code>toolResults.offPathLines</code> 的行号，再用 <code>/tree</code> 找前后的对话。]]</dd></div>
+<div><dt><a href="../#tool-missing">[[No matching ID||没有匹配结果]]</a><br><code>toolCalls.unmatched</code></dt><dd>[[A call has no result with the same ID in this copy. Check backups and the external service’s receipt or activity log. A screen update alone cannot establish that Pi saved the result.||这份副本中没有与调用 ID 匹配的结果。先查备份，再核对外部系统的回执或操作记录。看到界面更新，仍不能确定 Pi 已写入结果。]]</dd></div>
+<div><dt><a href="../#tool-compact">[[Before the retained range||早于压缩保留起点]]</a><br><code>retention.toolResultsBefore</code></dt><dd>[[In this sample the result on line 4 is on the last path. Compaction on line 6 keeps from line 5, so Pi reopens with the summary and the follow-up. Compare the <a href="../after-compaction/#diagnose">retention boundary</a> with the lines in your copy.||这个样本中第 4 行在当前路径上。第 6 行发生压缩，从第 5 行起保留。重开后 Pi 读到摘要和后续提问。可在副本中对照<a href="../after-compaction/#diagnose">保留起点</a>与结果行号。]]</dd></div>
+<div><dt><a href="../#tool-kept">[[Matched on this path||当前路径有匹配]]</a><br><code>toolCalls.matched</code></dt><dd>[[This control sample keeps the result in the reopened context. In your file also check compaction, context edits and the outcome. An error or cancellation can have a result row too.||对照样本重开后仍有结果。检查自己的文件时，还要看压缩、上下文编辑和实际执行状态。报错或取消也可能留下结果记录。]]</dd></div>
+</dl>
+<p>[[The checker compares an assistant’s <code>toolCall.id</code> with <code>toolResult.toolCallId</code> along parent links. Matching happens before compaction, so the last two counts can overlap. Missing call IDs, duplicate IDs or unrelated paths can make a match <code>ambiguous</code>. A result without a usable ID counts under <code>toolResults.unkeyed</code>.||检查器依据父节点关系对照助手的 <code>toolCall.id</code> 和结果的 <code>toolResult.toolCallId</code>。匹配按压缩前的路径计算，因此后两项可能重叠。调用缺少 ID、编号重复或路径无关时，匹配可能为 <code>ambiguous</code>。没有可用 ID 的结果另计入 <code>toolResults.unkeyed</code>。]]</p>
+</section>
+<section id="sources">
+<h2>[[Where did this question come from?||这个问题从哪里来？]]</h2>
+<p>[[<a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/001/index.en.html#Q001">AI Agent Recovery Bulletin Q001</a> asks whether a finished tool result survives an interruption. <a href="https://github.com/earendil-works/pi/issues/7053">Pi #7053</a> describes a completed result seen on screen while another tool was still running. <a href="https://github.com/earendil-works/pi/issues/12463">Pi #12463</a> describes a saved result missing from the resumed branch.||<a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/001/index.html#Q001">《AI Agent 中断与恢复问题公报》Q001</a> 关注工具完成后，中途退出还能否找到结果。<a href="https://github.com/earendil-works/pi/issues/7053">Pi #7053</a> 记录了一个工具已显示结果、另一个仍在执行的情形。<a href="https://github.com/earendil-works/pi/issues/12463">Pi #12463</a> 则记录了结果虽已保存，恢复的分支却没有它。]]</p>
+<p>[[Our <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">reproduction script</a> creates synthetic storage patterns using Pi 1.10.0. It runs no tools or model requests. These examples establish what can be distinguished from a file. They cannot confirm the original timing or establish that your Pi version has either bug.||<a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">复现脚本</a>用 Pi 1.10.0 合成不同的文件结构，没有执行真实工具或请求模型。样本用于验证通过文件能区分哪些情况，无法还原原帖的全部时序，也不能证明你使用的版本仍有这些问题。]]</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L390-L418">[[Parent links||父节点回溯]]</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">[[Compaction||压缩保留范围]]</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p>
+</section>

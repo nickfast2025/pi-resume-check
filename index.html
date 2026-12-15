@@ -6,16 +6,20 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
 <meta name="referrer" content="no-referrer">
 <title>Pi Coding Agent history missing after pi --resume? | Pi Resume Check</title>
-<meta name="description" content="Find messages on another Pi session branch, broken parentId links after ENOSPC, and compaction markers. Free read-only JSONL checker in your browser.">
+<meta name="description" content="Check a Pi Coding Agent JSONL copy for missing chat history or tool results after resume. Locate other branches, broken parentId links and compaction. Free and local.">
 <link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/">
 <link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/">
 <link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/">
-<meta property="og:title" content="Pi Resume Check · Find missing Pi session history">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/">
+<meta property="og:title" content="Pi Resume Check · Where did my chat history go?">
 <meta property="og:type" content="website">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="en_US">
 <meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/demo-en.png">
+<meta property="og:image:alt" content="Two of four chat messages are outside the last branch.">
 <meta name="twitter:card" content="summary_large_image">
 <meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/">
-<meta property="og:description" content="Check a local copy for alternate branches, broken parent links and compaction.">
+<meta property="og:description" content="Trace chat messages and tool results across branches in a local Pi JSONL copy.">
 <style>
 :root{--ink:#142f34;--sub:#486168;--teal:#00675e;--line:#d4dfda;--bg:#f5f7f3;--muted:#e8f2ea;--rust:#943910;--mono:Consolas,monospace}
 *{box-sizing:border-box}
@@ -72,50 +76,136 @@ footer a{margin-right:16px}.intro{max-width:900px}
 .nav button{font-size:14px}h1 code{white-space:nowrap}
 @media(max-width:600px){.nav button{font-size:13px}.examples button{padding:7px}.examples small{display:none}.examples{gap:1px}header nav{gap:12px}}
 @media(max-width:380px){header nav{font-size:12px}header span:first-child{font-size:16px}}
+.samples{display:grid;gap:3px}
+.examples small{width:81px;font-weight:600}
+.examples button{padding:5px 10px;scroll-margin-top:155px}
+#tools{border-bottom:1px solid var(--line);margin-bottom:14px;padding-bottom:10px}
+#toolpaths,#callreport{font-size:14px;color:var(--sub);white-space:pre-line}
+#toolpaths{color:var(--teal);font-weight:600}
+.answers{max-width:868px;margin-bottom:35px}
+.answers section{border-top:1px solid var(--line);padding:18px 0;scroll-margin-top:18px}
+.answers h2{font-size:20px;margin:0 0 6px}
+.answers p{color:var(--sub);font-size:15px}
+.answers p+p{margin-top:8px}
+.answers .sources{font-size:13px}
+@media(max-width:940px){.nav{align-items:flex-start;gap:10px}.nav button#open{width:100%}}
+@media(max-width:600px){.samples{width:100%;gap:5px}.examples{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}.examples small{display:block;grid-column:1/-1;width:auto}.examples button{padding:5px 2px;font-size:12px}.answers h2{font-size:18px}}
+@media(max-width:375px){.examples{grid-template-columns:repeat(2,minmax(0,1fr))}.examples button{background-color:var(--bg)}.examples [aria-pressed=true]{background:var(--muted)}}
 </style>
 </head>
 <body>
 <header><span><svg width="26" height="30" viewBox="0 0 26 30" fill="none" stroke="#00675e" stroke-width="2.4" aria-hidden="true"><path d="M5 7v16M5 21C5 13 21 18 21 8"/><circle cx="5" cy="5" r="3"/><circle cx="5" cy="25" r="3"/><circle cx="21" cy="5" r="3"/></svg>Pi Resume Check</span><nav><a href="https://nickfast2025.github.io/pi-resume-check/zh/" hreflang="zh-Hans">中文</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
 <main>
 <h1>Lost messages after <code>pi --resume</code>?</h1>
-<p class="intro">Stop writers and back up the Pi Coding Agent session before reopening it. Try a sample or check a local JSONL copy to see which messages are still reachable from the last entry.</p>
-<section class="panel" id="panel">
+<p class="intro">Before reopening a Pi Coding Agent session, stop writes and make a copy. Try an example or check the JSONL copy to see which messages and tool results are still on the last branch.</p>
+<noscript><p>For the local checker, enable JavaScript or use the <a href="https://github.com/nickfast2025/pi-resume-check#run-locally-with-nodejs">Node.js CLI</a>. The answers below work offline.</p></noscript>
+<section class="panel" id="panel" hidden>
  <div class="nav">
-   <div class="examples" aria-label="Examples"><small>Try</small>
-    <button data-case="split" aria-pressed="true">Split branch</button><button data-case="broken" aria-pressed="false">Broken link</button><button data-case="compact" aria-pressed="false">Compacted</button><button data-case="linear" aria-pressed="false">Linear</button>
+   <div class="samples">
+    <div class="examples" role="group" aria-label="History examples"><small>History</small>
+     <button id="split" data-case="split" aria-pressed="true">Split branch</button><button id="broken" data-case="broken" aria-pressed="false">Broken link</button><button id="compact" data-case="compact" aria-pressed="false">Compaction</button><button id="linear" data-case="linear" aria-pressed="false">Linear</button>
+    </div>
+    <div class="examples" role="group" aria-label="Tool result examples"><small>Tool result</small>
+     <button id="tool-branch" data-case="tool-branch" aria-pressed="false">Off path</button><button id="tool-missing" data-case="tool-missing" aria-pressed="false">No match</button><button id="tool-compact" data-case="tool-compact" aria-pressed="false">Summarized</button><button id="tool-kept" data-case="tool-kept" aria-pressed="false">On path</button>
+    </div>
    </div>
    <input id="file" type="file" accept=".jsonl,.ndjson" hidden><button id="open">Choose a .jsonl copy</button>
  </div>
- <noscript>Enable JavaScript for local checks or use the CLI on GitHub.</noscript>
  <div class="result" aria-live="polite">
   <div><div id="status"></div><h2 id="verdict"></h2><p id="hint"></p><div id="extra"></div></div>
   <div id="bars">
+   <div id="tools" hidden>
+    <div class="row"><strong>Tool result rows in file</strong><b id="tooltotal"></b></div>
+    <p id="toolpaths"></p><p id="callreport"></p>
+   </div>
    <div class="row"><span>Chat messages in file</span><b id="all"></b></div><div class="track"><i id="ab"></i></div>
    <div class="row"><span>On the last entry’s path</span><b id="active"></b></div><div class="track"><i id="cb"></i></div>
    <div class="row"><span>Outside this path</span><b id="other"></b></div><div class="track"><i class="alt" id="ob"></i></div>
    <p class="minor">Counts user and assistant entries. Compaction and edits may change what the model receives.</p>
   </div>
  </div>
- <div class="note">The file stays in this tab. No uploads, edits, or message text in the report. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.</div>
+ <div class="note">Free, read-only, local to this tab. No uploads or message text in reports. Pi v3 · UTF-8 · up to 32 MiB and 100,000 records.</div>
 </section>
 <div class="steps">
  <div><h3><span>01</span>Preserve a copy</h3><p>Pi normally stores JSONL files in <code>~/.pi/agent/sessions/</code>. Back up the file before reopening it. Pi may add a newline when reading an unfinished last line.</p></div>
  <div><h3><span>02</span>Verify the session</h3><p>Use <code>/session</code> to check the current file. <code>pi --continue</code> opens the latest session for this directory. Use <code>pi --resume</code> to pick another.</p></div>
  <div><h3><span>03</span>Explore the tree</h3><p>In a healthy file, use <code>/tree</code> to find a familiar assistant reply and continue there. Selecting a user message puts it back into the editor.</p></div>
 </div>
-<details><summary>Why did Pi open an almost empty branch?</summary><p>Pi follows parentId links from the final entry. Two instances writing from the same starting point can create different branches. If the shorter branch was written last, older turns may still exist on the other branch. Intentional branching can look identical. <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a></p></details>
-<details><summary>What if I saw ENOSPC or an orphan parentId?</summary><p>A short write may leave a partial JSON line. Compare the reported lines with a backup. Do not splice the original. This tool checks structure and cannot recreate unsaved text. <a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a></p></details>
-<details><summary>How was it tested? Can I use Codex?</summary><p>Five synthetic histories were checked with Pi 1.10.0 SessionManager. This independent tool also works as a Node.js CLI and an optional Codex skill. It inspects Pi files only. <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">Experiments</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p></details>
+<div class="answers">
+ <section id="missing-tool-result">
+  <h2>I saw a tool finish. Why does Pi say “No result provided”?</h2>
+  <p>A finished display and a saved result are separate events. In the <a href="#tool-branch">off-path example</a>, line 4 holds a <code>toolResult</code> that line 5 skips. In the <a href="#tool-missing">unmatched example</a> there is no row with the same call ID. Both reopen with the same Pi context. Check the external service before repeating an action.</p>
+  <p><a href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">Compare four tool result cases, line by line →</a></p>
+ </section>
+ <section id="empty-branch">
+  <h2>Why did Pi open an empty branch after restart?</h2>
+  <p>Pi follows <code>parentId</code> from the final entry. In the <a href="#split">split example</a> the file has four chat messages. The reopened path includes only two. A second instance writing from an earlier point and an intentional fork in the tree can look alike. Check the file with <code>/session</code>, then look for a familiar reply in <code>/tree</code>.</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/sessions.md">Pi session commands</a> · <a href="https://github.com/earendil-works/pi/issues/12266">Pi #12266</a> · <a href="https://github.com/earendil-works/pi/issues/11684">Pi #11684</a></p>
+ </section>
+ <section id="missing-from-chat">
+  <h2>It’s in the file. Why is it missing from chat?</h2>
+  <p>First check the branch. If the entry is on it, clear the search in <code>/tree</code> and check the filter. In Pi 1.10.0 the default shortcut <code>Ctrl+A</code> toggles all entries. <code>Ctrl+T</code> toggles hiding tool results. If the entry is visible but the model seems to have forgotten it, check compaction next.</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/keybindings.md#L170-L183">Pi tree shortcuts</a> · Similar symptoms in other apps from AI Agent Recovery Bulletin <a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/002/index.en.html#Q017">Q017</a> · <a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/002/index.en.html#Q021">Q021</a></p>
+ </section>
+ <section id="compaction">
+  <h2>The text is in the JSONL. Why can’t Pi remember it after compaction?</h2>
+  <p>Find the latest <code>compaction</code> on the selected path. Its <code>firstKeptEntryId</code> marks the retained range. In the <a href="#tool-compact">compaction example</a>, line 4 is still on the path, but the retained range starts at line 5. Pi rebuilds the context from a summary and the later turn. Check what the summary preserved. Context edits can also change what reaches a model.</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/blob/main/packages/coding-agent/docs/session-format.md">Pi session format</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-compact.jsonl">Example file</a></p>
+  <p><a href="https://nickfast2025.github.io/pi-resume-check/after-compaction/">Find older messages after “Compacted from … tokens” →</a></p>
+ </section>
+ <section id="broken-parent">
+  <h2>What if I saw ENOSPC or an orphan parentId?</h2>
+  <p>A short write may leave a partial JSON line. In the <a href="#broken">broken example</a> line 3 is incomplete and line 4 points to a missing parent. Preserve the original and compare the lines with a backup. Counts may be partial. The checker cannot recreate unsaved text.</p>
+  <p class="sources"><a href="https://github.com/earendil-works/pi/issues/11460">Pi #11460</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/broken.jsonl">Example file</a></p>
+ </section>
+ <section id="codex">
+  <h2>Can Codex check a Pi session locally?</h2>
+  <p>Yes. Install the <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a> and ask <code>$pi-resume-check</code> to check one named Pi copy. Or run <code>node check.cjs ./copy.jsonl</code> from the repository. Share only counts and line numbers. This independent tool reads Pi sessions only.</p>
+  <p class="sources"><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/README.md">Setup and limitations</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/evidence">Nine synthetic histories tested with Pi 1.10.0</a></p>
+ </section>
+</div>
 </main>
-<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html">Download offline HTML</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">Feedback without logs</a></span><span>Free · Read-only · v0.1.0</span></footer>
+<footer><span><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html">Download offline HTML</a><a href="https://github.com/nickfast2025/pi-resume-check/issues/new/choose">Feedback without logs</a></span><span>Free · Read-only · v0.2.0</span></footer>
 <script>
 /* Read-only Pi JSONL branch inspection. Only structural metadata leaves inspectPi. */
 "use strict";
 
 const MAX_BYTES = 32 * 1024 * 1024;
 const limit = 100000;
+const lastLines = rows => rows.slice(-12).map(row => row.line);
+const keyOf = id => typeof id === "string" && id.trim() ? id : null;
+
+// A repeated ID anywhere in the file is ambiguous. Keep only unique locations.
+function remember(map, id, row) {
+  if (id) map.set(id, map.has(id) ? null : row);
+}
+
+// Compare IDs only on disk. A matching row can represent an error or cancellation.
+// Never infer whether the action really ran, succeeded, or reached a provider.
+function matchCalls(entries, path, calls, results) {
+  const counts = {current:0, matched:0, offPathOnly:0, unmatched:0, ambiguous:0};
+  const lines = {offPathOnly:new Set(), unmatched:new Set(), ambiguous:new Set()};
+  for (const row of entries) {
+    if (!row.calls || !path.has(row.line)) continue;
+    for (const id of row.calls) {
+      counts.current++;
+      const result = results.get(id);
+      let kind;
+      if (!id || calls.get(id) !== row) kind = "ambiguous";
+      else if (result === undefined) kind = "unmatched";
+      else if (!result?.linked) kind = "ambiguous";
+      else kind = path.has(result.line) ? "matched" : "offPathOnly";
+      counts[kind]++;
+      if (lines[kind]) lines[kind].add(row.line);
+    }
+  }
+  for (const [kind, set] of Object.entries(lines)) counts[kind+"Lines"] = [...set].slice(-12);
+  return counts;
+}
+
 function inspectPi(text) {
   const entries = [], index = new Map(), errors = [];
+  const calls = new Map(), results = new Map();
   const error = (line, reason) => errors.push({line, reason});
   let version, count = 0, start = 0, line = 0;
   while (start < text.length) {
@@ -149,6 +239,19 @@ function inspectPi(text) {
     const node = {line, key:obj.id, parent:obj.parentId, chat:role === "user" || role === "assistant",
       compact:obj.type === "compaction", keep:obj.type === "compaction" ? obj.firstKeptEntryId : null,
       children:[]};
+    if (node.compact && typeof obj.summary === "string") node.blank = !obj.summary.trim();
+    if (role === "assistant" && Array.isArray(obj.message.content)) {
+      for (const block of obj.message.content) {
+        if (block?.type !== "toolCall") continue;
+        const id = keyOf(block.id);
+        (node.calls ??= []).push(id);
+        remember(calls, id, node);
+      }
+    } else if (role === "toolResult") {
+      node.tool = true;
+      node.resultId = keyOf(obj.message.toolCallId);
+      remember(results, node.resultId, node);
+    }
     entries.push(node);
     index.set(node.key, node);
   }
@@ -170,6 +273,8 @@ function inspectPi(text) {
     if (ancestors.delete(row.key)) continue;
     ancestors.add(row.key);
     if (row.compact && !ancestors.has(row.keep)) error(row.line, "boundary");
+    // A result must descend from its call. An identical ID in a sibling is insufficient.
+    if (row.tool) row.linked = ancestors.has(calls.get(row.resultId)?.key);
     stack.push(row);
     for (const child of row.children) stack.push(child);
   }
@@ -179,7 +284,7 @@ function inspectPi(text) {
   let compact = null, broken = false;
   for (let step=last; step;) {
     path.add(step.line);
-    if (!compact && step.compact) compact = step.line;
+    if (!compact && step.compact) compact = step;
     if (step.parent === null) break;
     const parent = index.get(step.parent);
     if (!parent || parent.line >= step.line) { broken = true; break; }
@@ -187,21 +292,43 @@ function inspectPi(text) {
   }
   const current = entries.filter(x=>x.chat && path.has(x.line)).length;
   const other = entries.filter(x=>x.chat && !path.has(x.line));
+  const tools = entries.filter(x=>x.tool);
+  const outside = tools.filter(x=>!path.has(x.line));
+  const toolResults = {total:tools.length, current:tools.length-outside.length,
+    offPath:outside.length, offPathLines:lastLines(outside), unkeyed:tools.filter(x=>!x.resultId).length};
+  // On a sound append-only path, line order is also ancestor order. A compaction
+  // retaining itself keeps no earlier rows. Do not project damaged histories.
+  let retention = null;
+  if (!errors.length && compact) {
+    const firstKeptLine = index.get(compact.keep).line;
+    const before = entries.filter(x=>path.has(x.line) && x.line < firstKeptLine);
+    const priorChat = before.filter(x=>x.chat);
+    const priorTools = before.filter(x=>x.tool);
+    retention = {firstKeptLine, summaryBlank:compact.blank,
+      chatBefore:priorChat.length, chatLines:lastLines(priorChat),
+      toolResultsBefore:priorTools.length, toolResultLines:lastLines(priorTools)};
+  }
   const leaves = entries.filter(x=>!x.children.length).map(x=>x.line);
   // An invalid row can hide a branch. Never interpret damage as a healthy alternate path.
   const status = errors.length ? "damaged" : !entries.length ? "empty" :
-    other.length ? "branch" : compact ? "compacted" : "linear";
+    other.length || outside.length ? "branch" : compact ? "compacted" : "linear";
   return {status, version, entries:entries.length, total, current, offPath:other.length,
-    lastLine:last?.line ?? null, broken, compactionLine:compact, leafCount:leaves.length,
-    leafLines:leaves.slice(-12), offPathLines:other.slice(-12).map(x=>x.line),
+    lastLine:last?.line ?? null, broken, compactionLine:compact?.line ?? null, retention,
+    toolResults, toolCalls:errors.length ? null : matchCalls(entries, path, calls, results),
+    leafCount:leaves.length, leafLines:leaves.slice(-12), offPathLines:lastLines(other),
     problems:errors.length, details:errors.sort((a,b)=>a.line-b.line).slice(0,12)};
 }
 
 
-const samples={"split": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-split\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "linear": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-linear\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000003\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "broken": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-broken\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"mes{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"retry\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"next\",\"timestamp\":1767225603000}}\n", "compact": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-compact\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"compaction\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"summary\":\"summary\",\"firstKeptEntryId\":\"00000002\",\"tokensBefore\":1000}\n"};
+const samples={"split": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-split\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "linear": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-linear\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A2\",\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000003\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"B1\",\"timestamp\":1767225604000}}\n", "broken": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-broken\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"mes{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"retry\",\"timestamp\":1767225602000}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"next\",\"timestamp\":1767225603000}}\n", "compact": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-compact\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"user\",\"content\":\"A1\",\"timestamp\":1767225602000}}\n{\"type\":\"compaction\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"summary\":\"summary\",\"firstKeptEntryId\":\"00000002\",\"tokensBefore\":1000}\n", "tool-branch": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-tool-branch\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"assistant\",\"api\":\"openai-completions\",\"provider\":\"example\",\"model\":\"demo\",\"stopReason\":\"toolUse\",\"content\":[{\"type\":\"toolCall\",\"name\":\"sample\",\"arguments\":{},\"id\":\"call-demo\"}],\"timestamp\":1767225602000,\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"toolResult\",\"toolName\":\"sample\",\"toolCallId\":\"call-demo\",\"isError\":false,\"content\":[{\"type\":\"text\",\"text\":\"demo result\"}],\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"continue\",\"timestamp\":1767225604000}}\n", "tool-missing": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-tool-missing\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"assistant\",\"api\":\"openai-completions\",\"provider\":\"example\",\"model\":\"demo\",\"stopReason\":\"toolUse\",\"content\":[{\"type\":\"toolCall\",\"name\":\"sample\",\"arguments\":{},\"id\":\"call-demo\"}],\"timestamp\":1767225602000,\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"user\",\"content\":\"continue\",\"timestamp\":1767225604000}}\n", "tool-kept": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-tool-kept\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"assistant\",\"api\":\"openai-completions\",\"provider\":\"example\",\"model\":\"demo\",\"stopReason\":\"toolUse\",\"content\":[{\"type\":\"toolCall\",\"name\":\"sample\",\"arguments\":{},\"id\":\"call-demo\"}],\"timestamp\":1767225602000,\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"toolResult\",\"toolName\":\"sample\",\"toolCallId\":\"call-demo\",\"isError\":false,\"content\":[{\"type\":\"text\",\"text\":\"demo result\"}],\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000003\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"continue\",\"timestamp\":1767225604000}}\n", "tool-compact": "{\"type\":\"session\",\"version\":3,\"id\":\"sample-tool-compact\",\"timestamp\":\"2026-01-01T00:00:00.000Z\",\"cwd\":\"/demo\"}\n{\"type\":\"message\",\"id\":\"00000001\",\"parentId\":null,\"timestamp\":\"2026-01-01T00:00:01.000Z\",\"message\":{\"role\":\"user\",\"content\":\"base\",\"timestamp\":1767225601000}}\n{\"type\":\"message\",\"id\":\"00000002\",\"parentId\":\"00000001\",\"timestamp\":\"2026-01-01T00:00:02.000Z\",\"message\":{\"role\":\"assistant\",\"api\":\"openai-completions\",\"provider\":\"example\",\"model\":\"demo\",\"stopReason\":\"toolUse\",\"content\":[{\"type\":\"toolCall\",\"name\":\"sample\",\"arguments\":{},\"id\":\"call-demo\"}],\"timestamp\":1767225602000,\"usage\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"totalTokens\":0,\"cost\":{\"input\":0,\"output\":0,\"cacheRead\":0,\"cacheWrite\":0,\"total\":0}}}}\n{\"type\":\"message\",\"id\":\"00000003\",\"parentId\":\"00000002\",\"timestamp\":\"2026-01-01T00:00:03.000Z\",\"message\":{\"role\":\"toolResult\",\"toolName\":\"sample\",\"toolCallId\":\"call-demo\",\"isError\":false,\"content\":[{\"type\":\"text\",\"text\":\"demo result\"}],\"timestamp\":1767225603000}}\n{\"type\":\"message\",\"id\":\"00000004\",\"parentId\":\"00000003\",\"timestamp\":\"2026-01-01T00:00:04.000Z\",\"message\":{\"role\":\"user\",\"content\":\"continue\",\"timestamp\":1767225604000}}\n{\"type\":\"compaction\",\"id\":\"00000005\",\"parentId\":\"00000004\",\"timestamp\":\"2026-01-01T00:00:05.000Z\",\"summary\":\"summary\",\"firstKeptEntryId\":\"00000004\",\"tokensBefore\":1000}\n"};
 const el=id=>document.getElementById(id);
 const buttons=[...document.querySelectorAll("[data-case]")];
 const labels={
+blankSummary:["The latest summary is blank","The latest summary on this path contains no non-whitespace text. Check the earlier lines against a backup before continuing."],
+offTool:["Tool result outside this path","A result row is present outside the last entry’s path. Inspect the indicated lines on the copy and compare /tree. A result can also record an error or cancellation."],
+noTool:["Call without a matching result","This copy has a call with no matching result ID. The action may still be running or may already have completed. Verify its external state before retrying."],
+uncertain:["Tool call match is uncertain","A blank or repeated ID or a result outside the call’s descendants can prevent a reliable match. Check a backup before drawing conclusions."],
+keptTool:["Tool result on this path","A matching row is stored on the path. It can record an error or cancellation. Check the external system for the outcome."],
 branch:["Messages found off this path","Try /tree to locate the earlier reply. Switching branches or interleaving two writers can both leave this pattern."],
 damaged:["Check the file structure first","A missing or malformed record can break the path. These counts include readable entries only. Compare with a backup before assuming another branch exists."],
 compacted:["This path has a summary","Earlier turns can remain on disk while a summary replaces them in context. Check what the summary retained."],
@@ -209,18 +336,63 @@ linear:["All chat entries are on this path","Check the directory, selected sessi
 empty:["Only a header was found","Confirm that you chose the intended file."]};
 const reasons={json:"Invalid JSON",shape:"Missing or invalid field",order:"Invalid parent order",missing:"Missing parent",duplicate:"Duplicate ID",boundary:"Invalid compaction boundary"};
 let request=0;
+function describe(r){
+ const c=r.toolCalls;
+ if(r.status==="damaged")return "damaged";
+ if(r.retention?.summaryBlank)return "blankSummary";
+ if(r.status==="branch" && !r.offPath)return "offTool";
+ if(r.status!=="linear")return r.status;
+ if(c.unmatched)return "noTool";
+ if(c.ambiguous)return "uncertain";
+ if(c.matched)return "keptTool";
+ return "linear";
+}
+function toolReport(r,notes){
+ const t=r.toolResults,c=r.toolCalls;
+ el("tools").hidden=!(t.total || c?.current);
+ el("tooltotal").textContent=t.total;
+ el("toolpaths").textContent="On path "+t.current+" · Off path "+t.offPath;
+ const parts=[];
+ if(c?.current){
+   parts.push("Calls on path "+c.current+" · Matched here "+c.matched);
+   if(c.offPathOnly)parts.push("Matched off path only "+c.offPathOnly);
+   if(c.unmatched)parts.push("No matching ID "+c.unmatched);
+   if(c.ambiguous)parts.push("Ambiguous "+c.ambiguous);
+ }
+ if(t.unkeyed)parts.push("Results without usable IDs "+t.unkeyed);
+ el("callreport").textContent=parts.join("\n");
+ const list=(label,lines)=>{
+   if(lines?.length)notes.push(label+(lines.length===1?"line ":"lines ")+lines.join(", ")+"");
+ };
+ list("Off-path results · ",t.offPathLines);
+ list("Calls matched elsewhere · ",c?.offPathOnlyLines);
+ list("Unmatched calls · ",c?.unmatchedLines);
+ list("Ambiguous calls · ",c?.ambiguousLines);
+ if(r.retention){
+   const k=r.retention;
+   notes.push("Retained range begins at line "+k.firstKeptLine+"");
+   notes.push("Before this range · chat "+k.chatBefore+" · tool results "+k.toolResultsBefore);
+   list("Earlier chat · ",k.chatLines);
+   list("Earlier tool results · ",k.toolResultLines);
+ }
+ if(t.offPath>12||c?.offPathOnly>12||c?.unmatched>12||c?.ambiguous>12||r.retention?.toolResultsBefore>12||r.retention?.chatBefore>12)
+   notes.push("Up to 12 recent lines per group.");
+ if((c?.unmatched||c?.ambiguous)&&describe(r)!=="noTool")notes.push("Verify the action before any retry.");
+}
 function draw(text,example) {
  const r=inspectPi(text);
  el("panel").dataset.damage=String(r.status==="damaged");
  el("bars").hidden=false;
  el("status").textContent=example?"DEMO / "+example:"LOCAL / Selected copy";
- el("verdict").textContent=labels[r.status][0];
- el("hint").textContent=labels[r.status][1];
+ const [title,hint]=labels[describe(r)];
+ el("verdict").textContent=title;
+ el("hint").textContent=hint;
  const notes=[];
  if (r.problems) notes.push(...r.details.map(p=>"Line "+p.line+" · "+reasons[p.reason]),"Structural issues · "+r.problems+" (up to 12 shown)");
  if (r.lastLine) notes.push("Last indexed entry · line "+r.lastLine+""+(r.broken?" · incomplete path":""));
  if(r.offPathLines.length)notes.push("Off-path messages · lines "+r.offPathLines.join(", ")+""+(r.offPath>12?" (last 12 only)":""));
  if(r.compactionLine) notes.push("Last compaction · line "+r.compactionLine+"");
+ toolReport(r,notes);
  el("extra").textContent=notes.join("\n");
  el("extra").hidden=!notes.length;
  for(const [k,m,n] of [ ["all","ab",r.total],["active","cb",r.current],["other","ob",r.offPath] ]){
@@ -228,11 +400,18 @@ function draw(text,example) {
  }
 }
 function select(b){buttons.forEach(a=>a.setAttribute("aria-pressed",String(a===b)))}
-for(const b of buttons)b.onclick=()=>{request++;select(b);draw(samples[b.dataset.case],b.textContent)};
+function showExample(b){request++;select(b);draw(samples[b.dataset.case],b.textContent)}
+function exampleFromHash(){return buttons.find(b=>"#"+b.id===location.hash)}
+for(const b of buttons)b.onclick=()=>{
+ showExample(b);
+ // Only a public sample name can enter the URL. Offline viewers may block history.
+ if(location.protocol==="https:")history.replaceState(null,"","#"+b.id);
+};
 el("open").onclick=()=>el("file").click();
 el("file").onchange=async e=>{
  const file=e.target.files[0];if(!file)return;
  e.target.value="";const ticket=++request;select(null);
+ if(location.protocol==="https:"&&exampleFromHash())history.replaceState(null,"",location.pathname+location.search);
  try{
   if(file.size>MAX_BYTES)throw new Error("LIMIT");
   const bytes=await file.arrayBuffer();if(ticket!==request)return;
@@ -246,7 +425,16 @@ el("file").onchange=async e=>{
   el("hint").textContent=({LIMIT:"File or record limit exceeded.",VERSION:"Only Pi JSONL v3 is supported.",HEADER:"Missing or invalid Pi session header."})[err.message]||"Check that the file is readable and encoded as UTF-8.";
  }
 };
-buttons[0].click();
+function showLinkedExample() {
+ const choice=exampleFromHash();
+ if(choice)showExample(choice);
+}
+el("panel").hidden=false;
+showExample(exampleFromHash()||buttons[0]);
+addEventListener("hashchange",showLinkedExample);
+for(const a of document.querySelectorAll('a[href^="#"]'))a.addEventListener("click",()=>{
+ if(a.hash===location.hash)showLinkedExample();
+});
 </script>
 </body>
 </html>

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Pi “No result provided” after resume | Check the tool result</title>
+<meta name="description" content="Pi Coding Agent can produce “No result provided” with a tool result on another branch or no matching row at all. Compare four JSONL files and check before retrying.">
+<link rel="canonical" href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<link rel="alternate" hreflang="en" href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<link rel="alternate" hreflang="zh-Hans" href="https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/">
+<link rel="alternate" hreflang="x-default" href="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Pi Resume Check">
+<meta property="og:locale" content="en_US">
+<meta property="og:title" content="Pi “No result provided” after resume | Check the tool result">
+<meta property="og:description" content="Pi Coding Agent can produce “No result provided” with a tool result on another branch or no matching row at all. Compare four JSONL files and check before retrying.">
+<meta property="og:url" content="https://nickfast2025.github.io/pi-resume-check/missing-tool-result/">
+<meta property="og:image" content="https://nickfast2025.github.io/pi-resume-check/evidence/tool-en.png">
+<meta property="og:image:alt" content="The call on line 3 has a result on line 4 outside the last branch.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+*{box-sizing:border-box}
+:root{--ink:#142f34;--sub:#445f63;--green:#00675e;--muted:#e5f0e8;--rust:#923e18;--line:#cedcd6;--mono:Consolas,"Liberation Mono",monospace}
+body{background:#f5f7f3;color:var(--ink);margin:0;font:16px/1.73 "Segoe UI","Microsoft YaHei",sans-serif}
+a{color:var(--green);text-underline-offset:3px}a:focus-visible{outline:3px solid #d89830;outline-offset:3px}
+header,footer,main{width:min(900px,100% - 44px);margin-inline:auto}
+header,nav,footer,.actions,.by{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap;align-items:center}
+header{padding:19px 0;border-bottom:1px solid var(--line)}
+header>a{font-size:18px;color:var(--ink);font-weight:700;text-decoration:none;letter-spacing:-.4px}
+nav,footer,.by,.sources,.actions{font-size:14px}
+main{margin-top:36px}footer{border-top:1px solid var(--line);padding:20px 0 40px;color:var(--sub)}
+.kicker{color:var(--green);font:600 13px/1.6 var(--mono);letter-spacing:1px}
+h1,h2,h3{line-height:1.24;margin:0;text-wrap:balance}
+h1{font-size:clamp(31px,4.2vw,46px);letter-spacing:-1.45px;margin:12px 0 15px}
+h1 span{color:var(--green)}
+h2{font-size:clamp(22px,3vw,27px);letter-spacing:-.55px;margin-bottom:13px}
+h3{font-size:18px}
+p{margin:8px 0 14px}p,li{max-width:82ch;overflow-wrap:anywhere}
+.lead{font-size:18px;line-height:1.6}.by,.sources{color:var(--sub)}
+section{margin-block:36px;scroll-margin-top:16px}
+code,pre{font-family:var(--mono);font-size:.94em;overflow-wrap:anywhere}
+code{border-radius:4px;background:#e5ede8;padding:2px 4px}
+pre{padding:15px 18px;border:1px solid var(--line);border-radius:10px;background:white;white-space:pre-wrap}
+pre code{background:none;padding:0}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.case{background:white;border-radius:14px;border:1px solid var(--line);overflow:hidden;padding:20px}
+.case p{font-size:15px;margin:10px 0;color:var(--sub)}
+.case>a{font-size:14px;font-weight:600}
+.rows{font:14px/1.6 var(--mono);margin:16px 0 10px;display:grid;gap:5px}
+.rows div{display:grid;align-items:center;grid-template-columns:30px auto 1fr;gap:8px;background:#ebf3ed;padding:6px 9px;border-radius:5px}
+.rows b{color:var(--green);font-weight:500;border-right:1px solid var(--line)}
+.rows em{font:13px/1.45 "Segoe UI","Microsoft YaHei",sans-serif;text-align:right;color:var(--sub)}
+.rows .side{background:#fcf0dd;color:var(--rust)}
+.rows .side b,.rows .side em{color:var(--rust)}
+.rows .plain{background:#f3f6f4}
+.notice{font-size:15px;border-left:3px solid var(--green);padding:1px 0 1px 16px;margin:21px 0}
+.actions{justify-content:flex-start;margin:20px 0}
+.primary{background:var(--green);color:white;padding:9px 16px;border-radius:8px;text-decoration:none;font-weight:600}
+.primary:hover{background:#064f48}
+.outcomes{margin:0}.outcomes>div{border-top:1px solid var(--line);padding:16px 0;display:grid;grid-template-columns:34% auto;gap:16px}
+dt{font-weight:600}dd{margin:0;color:var(--sub)}dt code{display:inline-block;font-size:13px;font-weight:400;margin-top:5px}
+li{margin:7px 0}ul,ol{padding-left:21px}
+@media(max-width:760px){header,footer,main{width:calc(100% - 34px)}.pair,.outcomes>div{grid-template-columns:1fr}.outcomes>div{gap:6px}header{gap:10px}main{margin-top:24px}.lead{font-size:17px}.case{padding:15px}.actions{gap:14px}nav{gap:11px}section{margin-block:28px}.by{gap:5px}}
+@media(max-width:370px){.rows div{grid-template-columns:20px auto 1fr;font-size:13px;gap:5px}.rows em{font-size:12px}header>a{font-size:16px}}
+</style>
+</head>
+<body>
+<header><a href="../">← Pi Resume Check</a><nav><a href="https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/" hreflang="zh-Hans">中文</a><a href="https://github.com/nickfast2025/pi-resume-check">GitHub ↗</a></nav></header>
+<main>
+<article>
+<div class="kicker">PI CODING AGENT &nbsp; / &nbsp; SESSION RECOVERY</div>
+<h1>Pi says <span>“No result provided”</span> after resume. Was the tool result saved?</h1>
+<p class="lead">It may still be in the JSONL file. Pi can produce the same message when the result is on another branch and when there is no matching result row. First check the copy, then verify what happened before repeating an action.</p>
+<div class="by"><span>Tested with Pi 1.10.0 · Synthetic sessions</span><a href="#check">Check my copy ↓</a></div>
+<section id="comparison">
+<h2>Two files, the same message</h2>
+<p>Both samples start with the same question and tool call. The line numbers are physical JSONL lines, including the header. Follow the parent links back from the last row.</p>
+<div class="pair">
+<div class="case">
+<h3>A · Saved on another branch</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>header</em></div>
+<div><b>2</b>user<em>start</em></div>
+<div><b>3</b>toolCall<em>parent 2</em></div>
+<div class="side"><b>4</b>toolResult<em>parent 3 · off path</em></div>
+<div><b>5</b>user<em>parent 3</em></div>
+</div>
+<p>Line 5 points to 3. The path <strong>5 → 3 → 2</strong> skips the real result on line 4.</p>
+<a href="../#tool-branch">Try case A →</a>
+</div>
+<div class="case">
+<h3>B · No matching result in the file</h3>
+<div class="rows">
+<div class="plain"><b>1</b>session<em>header</em></div>
+<div><b>2</b>user<em>start</em></div>
+<div><b>3</b>toolCall<em>parent 2</em></div>
+<div><b>4</b>user<em>parent 3</em></div>
+</div>
+<p>The path is <strong>4 → 3 → 2</strong>. The call is present. The file ends without a result row. We can’t tell if the tool ran.</p>
+<a href="../#tool-missing">Try case B →</a>
+</div>
+</div>
+<p class="notice">Pi’s <code>SessionManager</code> reopened both files with the same messages. Its offline <code>transformMessages</code> then supplied the same synthetic error, <code>No result provided</code>, in both cases. That text was absent from both input files.</p>
+<p class="sources"><a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-branch.jsonl">File A</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/tool-missing.jsonl">File B</a> · <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/results.json">Recorded outputs</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/ai/src/api/transform-messages.ts#L179-L254">Pi message transform</a></p>
+</section>
+<section id="check">
+<h2>How do I check my Pi session?</h2>
+<ol>
+<li>If Pi is already open, use <code>/session</code> to identify the file. Stop all writes. Make a backup before reopening anything. The default folder is <code>~/.pi/agent/sessions/</code>.</li>
+<li>Use the free local checker on a <strong>copy</strong>, or run the command below from the repository. Keep conversation text and tool arguments private.</li>
+<li>For <code>damaged</code>, compare the flagged lines with a backup first. The checker skips call matching if it finds structural damage. Otherwise read the results below.</li>
+<li>If the file checks out, confirm the session with <code>pi --resume</code>. In <code>/tree</code>, clear the search field and check the filter. Pi 1.10.0 uses <code>Ctrl+A</code> to toggle all entries and <code>Ctrl+T</code> to toggle hiding tool results by default. <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/docs/keybindings.md#L170-L183">Tree shortcuts</a></li>
+</ol>
+<pre><code>node check.cjs ./copy.jsonl</code></pre>
+<div class="actions"><a class="primary" href="../#tool-branch">Open the local checker →</a><a href="https://github.com/nickfast2025/pi-resume-check/releases/latest/download/pi-resume-check.html">Download offline HTML</a></div>
+<p class="sources">Pi v3 · UTF-8 · Up to 32 MiB and 100,000 entries. No uploads or edits.</p>
+</section>
+<section id="read-results">
+<h2>Four useful checks before a retry</h2>
+<dl class="outcomes">
+<div><dt><a href="../#tool-branch">Only on another branch</a><br><code>toolCalls.offPathOnly</code></dt><dd>The call is on the last path. A matching result descends from it elsewhere in the file. Check <code>toolResults.offPathLines</code> and use <code>/tree</code> to inspect the surrounding conversation.</dd></div>
+<div><dt><a href="../#tool-missing">No matching ID</a><br><code>toolCalls.unmatched</code></dt><dd>A call has no result with the same ID in this copy. Check backups and the external service’s receipt or activity log. A screen update alone cannot establish that Pi saved the result.</dd></div>
+<div><dt><a href="../#tool-compact">Before the retained range</a><br><code>retention.toolResultsBefore</code></dt><dd>In this sample the result on line 4 is on the last path. Compaction on line 6 keeps from line 5, so Pi reopens with the summary and the follow-up. Compare the <a href="../after-compaction/#diagnose">retention boundary</a> with the lines in your copy.</dd></div>
+<div><dt><a href="../#tool-kept">Matched on this path</a><br><code>toolCalls.matched</code></dt><dd>This control sample keeps the result in the reopened context. In your file also check compaction, context edits and the outcome. An error or cancellation can have a result row too.</dd></div>
+</dl>
+<p>The checker compares an assistant’s <code>toolCall.id</code> with <code>toolResult.toolCallId</code> along parent links. Matching happens before compaction, so the last two counts can overlap. Missing call IDs, duplicate IDs or unrelated paths can make a match <code>ambiguous</code>. A result without a usable ID counts under <code>toolResults.unkeyed</code>.</p>
+</section>
+<section id="sources">
+<h2>Where did this question come from?</h2>
+<p><a href="https://nickfast2025.github.io/ai-agent-recovery-bulletin/editions/001/index.en.html#Q001">AI Agent Recovery Bulletin Q001</a> asks whether a finished tool result survives an interruption. <a href="https://github.com/earendil-works/pi/issues/7053">Pi #7053</a> describes a completed result seen on screen while another tool was still running. <a href="https://github.com/earendil-works/pi/issues/12463">Pi #12463</a> describes a saved result missing from the resumed branch.</p>
+<p>Our <a href="https://github.com/nickfast2025/pi-resume-check/blob/main/evidence/capture.mjs">reproduction script</a> creates synthetic storage patterns using Pi 1.10.0. It runs no tools or model requests. These examples establish what can be distinguished from a file. They cannot confirm the original timing or establish that your Pi version has either bug.</p>
+<p class="sources"><a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L390-L418">Parent links</a> · <a href="https://github.com/earendil-works/pi/blob/97979de7faac6c3bd1b60c3fcd940f05dfab31b9/packages/coding-agent/src/core/session-manager.ts#L470-L509">Compaction</a> · <a href="https://github.com/nickfast2025/pi-resume-check/tree/main/.agents/skills/pi-resume-check">Codex skill</a></p>
+</section>
+</article>
+</main>
+<footer><a href="../">← Check missing Pi chat history</a><span>Pi Resume Check · Independent project</span></footer>
+</body>
+</html>
