@@ -34,21 +34,44 @@ function matchCalls(entries, path, calls, results) {
   return counts;
 }
 
-function inspectPi(text) {
-  const entries = [], index = new Map(), errors = [];
-  const calls = new Map(), results = new Map();
-  const error = (line, reason) => errors.push({line, reason});
-  let version, count = 0, start = 0, line = 0;
+function* fileRows(text) {
+  let start = 0, line = 0;
   while (start < text.length) {
     line++;
     const end = text.indexOf("\n", start);
     const raw = text.slice(start, end < 0 ? text.length : end).trim();
     start = end < 0 ? text.length : end + 1;
     if (!raw) continue;
-    if (version && ++count > limit) throw new Error("LIMIT");
     let obj;
-    try { obj = JSON.parse(raw); }
-    catch {
+    try { obj = JSON.parse(raw); } catch { yield [line, undefined]; continue; }
+    yield [line, obj];
+  }
+}
+
+function inspectPi(text) {
+  return inspectRows(fileRows(text));
+}
+
+// Pi has already parsed a loaded session. Its positions are 1-based ordinals,
+// not file lines. The selected leaf may differ from the last appended entry.
+function inspectLoaded(entries, leaf) {
+  if (!Array.isArray(entries)) return {state:"invalid"};
+  if (entries.length > limit) return {state:"limit"};
+  if (!entries.length) return {state:leaf === null ? "empty" : "invalid"};
+  function* loadedRows() {
+    for (let i = 0; i < entries.length; i++) yield [i+1, entries[i]];
+  }
+  return inspectRows(loadedRows(), {leaf});
+}
+
+function inspectRows(rows, selection) {
+  const entries = [], index = new Map(), errors = [];
+  const calls = new Map(), results = new Map();
+  const error = (line, reason) => errors.push({line, reason});
+  let version = selection ? 3 : undefined, count = 0;
+  for (const [line, obj] of rows) {
+    if (version && ++count > limit) throw new Error("LIMIT");
+    if (obj === undefined) {
       if (!version) throw new Error("HEADER");
       error(line, "json"); continue;
     }
@@ -58,16 +81,15 @@ function inspectPi(text) {
       version = obj.version;
       continue;
     }
-    if (!obj || typeof obj.type !== "string" || !obj.type || obj.type === "session" ||
-        typeof obj.id !== "string" || !obj.id ||
-        !(obj.parentId === null || (typeof obj.parentId === "string" && obj.parentId))) {
+    if (!obj || !keyOf(obj.type) || obj.type === "session" || !keyOf(obj.id) ||
+        !(obj.parentId === null || keyOf(obj.parentId))) {
       error(line, "shape"); continue;
     }
     if (index.has(obj.id)) { error(line, "duplicate"); continue; }
     const role = obj.type === "message" ? obj.message?.role : null;
     if (obj.type === "message" && (typeof role !== "string" || !role.trim())) error(line,"shape");
     if (obj.type === "compaction" && typeof obj.summary !== "string") error(line,"shape");
-    const node = {line, key:obj.id, parent:obj.parentId, chat:role === "user" || role === "assistant",
+    const node = {line, key:obj.id, parent:obj.parentId, type:obj.type, chat:role === "user" || role === "assistant",
       compact:obj.type === "compaction", keep:obj.type === "compaction" ? obj.firstKeptEntryId : null,
       children:[]};
     if (node.compact && typeof obj.summary === "string") node.blank = !obj.summary.trim();
@@ -110,7 +132,10 @@ function inspectPi(text) {
     for (const child of row.children) stack.push(child);
   }
   const total = entries.filter(x=>x.chat).length;
-  const last = entries.at(-1);
+  if (selection && errors.length) return {state:"invalid"};
+  if (selection && selection.leaf === null) return {state:"noLeaf"};
+  const last = selection ? index.get(selection.leaf) : entries.at(-1);
+  if (selection && !last) return {state:"invalid"};
   const path = new Set();
   let compact = null, broken = false;
   for (let step=last; step;) {
@@ -139,6 +164,32 @@ function inspectPi(text) {
       chatBefore:priorChat.length, chatLines:lastLines(priorChat),
       toolResultsBefore:priorTools.length, toolResultLines:lastLines(priorTools)};
   }
+  if (selection) {
+    if (!total && !tools.length && !compact) return {state:"noChat"};
+    const latest = other.at(-1);
+    let common = latest, end = last;
+    while (common && !path.has(common.line)) common = index.get(common.parent);
+    // Pi can write these settings on opening a session. Do not skip any
+    // intervening conversation, tool result, compaction or other metadata.
+    while (end && ["model_change","thinking_level_change"].includes(end.type)) end = index.get(end.parent);
+    const lastChat = entries.findLast(x=>x.chat);
+    const infoAt = end?.type === "session_info" && end.line > lastChat?.line ? end.line : null;
+    const infoFork = infoAt !== null && last === entries.at(-1) && latest && lastChat === latest && common;
+    const state = infoFork ? "infoFork" : latest && common === last ? "earlier" :
+      latest && !common ? "separate" : other.length ? "branch" :
+      outside.length ? "toolBranch" : !total ? "noChat" : "aligned";
+    const matched = matchCalls(entries, path, calls, results);
+    return {
+      state, chats:total, onPath:current, offPath:other.length,
+      tip:last.line, info:last.type==="session_info", infoAt,
+      lastOnPath:entries.findLast(x=>x.chat && path.has(x.line))?.line ?? null,
+      newestOther:latest?.line ?? null, common:common?.line ?? null,
+      tools:{elsewhere:outside.length, linkedElsewhere:matched.offPathOnly,
+        unmatched:matched.unmatched, ambiguous:matched.ambiguous, matched:matched.matched},
+      kept:retention ? {from:retention.firstKeptLine, chatsBefore:retention.chatBefore,
+        toolsBefore:retention.toolResultsBefore} : null
+    };
+  }
   const leaves = entries.filter(x=>!x.children.length).map(x=>x.line);
   // An invalid row can hide a branch. Never interpret damage as a healthy alternate path.
   const status = errors.length ? "damaged" : !entries.length ? "empty" :
@@ -151,7 +202,7 @@ function inspectPi(text) {
 }
 
 if (typeof module !== "undefined" && module.exports) {
-  module.exports = {inspectPi,MAX_BYTES};
+  module.exports = {inspectPi,inspectLoaded,MAX_BYTES};
   if (require.main === module) {
     const fs = require("node:fs");
     try {

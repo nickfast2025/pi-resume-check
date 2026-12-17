@@ -4,7 +4,17 @@
 
 **Pi Coding Agent session history missing after `pi --resume`?** If the conversation opens on an empty branch or a tool result disappears after an interruption, the data may still be in your JSONL file. Pi Resume Check traces the last branch, compares tool calls with saved results and flags broken links and compaction boundaries.
 
-The checker is free. Try eight examples or inspect a copy locally in a browser or with Node.js. No uploads, file edits, API key or package installation. Reports omit message text, paths, arguments and IDs.
+The free offline checker runs in a browser or Node.js without installation. Try eight synthetic examples or inspect a copy locally. Reports omit message text, paths, arguments and IDs.
+
+### Inside Pi Web and Pi
+
+**Pi reopened with 14 of 275 messages. Where did the other 261 go?** Try `/resume-check demo` in the [optional Pi extension](extensions/resume-check/README.md). The example uses synthetic data. Run `/resume-check demo tools` to see how a tool result can be outside the selected path even when every chat message is present.
+
+From the parent of a local checkout, try `pi -e ./pi-resume-check` for one session. In Pi Web, add the checkout folder in **Settings → Plugins**. Run `/resume-check` to inspect the loaded path. The offline checker follows the last readable entry on disk, so the two views can differ. Neither switches branches or retries tools.
+
+[![Pi Web showing 14 chat messages on the selected path and 261 elsewhere in a synthetic session](evidence/pi-web-en.png)](extensions/resume-check/README.md)
+
+### Offline checks
 
 [Pi 重启后聊天记录不见了？](https://nickfast2025.github.io/pi-resume-check/zh/#empty-branch) · [中断后工具结果丢失，怎么查另一条分支？](https://nickfast2025.github.io/pi-resume-check/zh/missing-tool-result/)
 
@@ -88,6 +98,6 @@ Supports one UTF-8 [Pi v3 JSONL file](https://github.com/earendil-works/pi/blob/
 
 Run `node --test test.cjs` to verify the checker. [Nine synthetic fixtures](evidence/results.json) were tested with Pi 1.10.0 and Node.js 24.19.0, including a controlled sequence of writes by two SessionManager instances in one process. The [capture script](evidence/capture.mjs) records the actual branch, restored context and selected offline transform outputs. This independent checker does not simulate context edits or the final provider request.
 
-To rebuild both offline pages and refresh the bundled skill script, run `python build.py` with Python 3.11+. The HTML and CLI share the same checker.
+Run `node --test test.cjs tests/extension.mjs` for the combined test suite. To rebuild both offline pages and refresh the bundled skill script, run `python build.py` with Python 3.11+. The extension, HTML and CLI share the same analysis code.
 
 [Report a problem](https://github.com/nickfast2025/pi-resume-check/issues/new/choose) with your Pi version, status and counts. Please leave out transcripts, file paths and private details.

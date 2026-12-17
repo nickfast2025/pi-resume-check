@@ -10,13 +10,15 @@ body:
     id: version
     attributes:
       label: Pi and checker versions / 版本
-      placeholder: "Pi 1.10.0, Pi Resume Check v0.2.0"
+      placeholder: "Pi 1.10.0, Pi Web 0.22.2, Pi Resume Check v0.3.0-rc.1"
   - type: dropdown
     id: mode
     attributes:
       label: Interface / 使用方式
       options:
-        - Web
+        - Browser demo / 网页演示
+        - Pi Web extension / 侧栏插件
+        - Pi terminal extension / 终端插件
         - Offline HTML
         - CLI
         - Codex skill
@@ -29,6 +31,9 @@ body:
         - damaged
         - linear
         - compacted
+        - Tool result elsewhere / 工具结果在路径外
+        - Tool result unclear / 工具结果待核对
+        - Plugin or command missing / 未找到插件或命令
         - empty
         - No result / 无法检查
   - type: textarea

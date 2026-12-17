@@ -6,6 +6,16 @@
 
 免费试用八个内置样例，或在浏览器和本机 Node.js 中检查自己的副本。无需安装依赖或提供模型密钥。检查器不上传文件、不改写记录，报告中不含消息正文、路径、参数或 ID。
 
+### 在 Pi Web 和 Pi 终端中检查
+
+**重开会话只看到 275 条消息中的 14 条，另外 261 条去哪了？** 加载[可选的 Pi 插件](extensions/resume-check/README.zh-CN.md)后，用 `/resume-check demo` 查看模拟案例。还可以试试 `/resume-check demo tools`，看看为什么所有聊天都在，工具结果却在当前路径之外。
+
+从本地仓库的上一级目录运行 `pi -e ./pi-resume-check` 即可临时试用。在 Pi Web 中，进入 **Settings → Plugins** 添加仓库根目录。运行 `/resume-check` 查看已加载的当前路径。离线版从磁盘中最后一条可读记录回溯，结果可能不同。两者都不会切换分支或重试工具。
+
+[![模拟会话在 Pi Web 中显示当前路径 14 条消息，路径外 261 条](evidence/pi-web-zh.png)](extensions/resume-check/README.zh-CN.md)
+
+### 离线检查
+
 | 遇到的现象 | 先查什么 |
 | --- | --- |
 | [Pi 重启后聊天记录只剩几条](https://nickfast2025.github.io/pi-resume-check/zh/#split) | 用 `/session` 核对文件，再用 `/tree` 查看原来的分支。 |
@@ -86,6 +96,6 @@ $pi-resume-check 只用本地检查器检查 ./copy.jsonl 这一份副本，解�
 
 运行 `node --test test.cjs` 验证检查器。我们用 Pi 1.10.0 和 Node.js 24.19.0 验证了[九组合成样本](evidence/README.md)，其中包括同一进程内两个 SessionManager 实例按固定顺序写入的实验。[采集脚本](evidence/capture.mjs)记录了重开后的分支、上下文以及部分样本的离线消息转换结果。检查器不模拟上下文编辑和最终模型请求。
 
-使用 Python 3.11+ 运行 `python build.py` 可重新生成中英文离线页面并同步技能脚本。网页和命令行共用相同的检查逻辑。
+运行 `node --test test.cjs tests/extension.mjs` 可一起验证离线版和插件。使用 Python 3.11+ 运行 `python build.py` 可重新生成中英文离线页面并同步技能脚本。插件、网页和命令行共用相同的分析逻辑。
 
 [反馈问题](https://github.com/nickfast2025/pi-resume-check/issues/new/choose)时请只提供 Pi 版本、结果类型和计数，避免附上原始会话、文件路径或私人信息。

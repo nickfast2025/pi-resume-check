@@ -1,0 +1,6 @@
+{
+  "name": "pi-resume-check",
+  "version": "0.3.0-rc.1",
+  "type": "module",
+  "private": true
+}
